@@ -91,6 +91,19 @@ def cmd_project(args: argparse.Namespace) -> int:
         _print(p.register_project(a, args.name, str(Path(args.path).absolute())).model_dump())
     elif args.pcmd == "list":
         _print([x.model_dump() for x in p.visible_projects(a)])
+    elif args.pcmd == "gen-tests":
+        rep = p.propose_tests(a, args.project_id)
+        if args.out:
+            out = Path(args.out).resolve()
+            if out.is_relative_to(p.project_root(args.project_id)):
+                print("refusing to write into the project: choose a review directory outside it", file=sys.stderr)
+                return 2
+            for t in rep["proposed"]:
+                target = out / t["path"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(t["content"])
+            print(f"{len(rep['proposed'])} test file(s) written under {out} for review")
+        _print({k: v for k, v in rep.items() if k != "proposed"} | {"proposed": [t["path"] for t in rep["proposed"]]})
     elif args.pcmd == "scan":
         sid, snap = p.scan_project(a, args.project_id)
         _print({"scan_id": sid, "files": len(snap.files), "modules": len(snap.modules), "languages": snap.languages,
@@ -517,6 +530,9 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("name")
     x.add_argument("path")
     ps.add_parser("list")
+    x = ps.add_parser("gen-tests", help="import smoke tests for modules no test reaches, validated in the sandbox")
+    x.add_argument("project_id")
+    x.add_argument("--out", help="review directory to write the proposed tests to (never the project itself)")
     x = ps.add_parser("sbom", help="CycloneDX 1.5 software bill of materials of a project (latest scan)")
     x.add_argument("project_id")
     x.add_argument("--out", help="write to this file instead of stdout")

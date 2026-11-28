@@ -1,5 +1,9 @@
 // All UI strings live here. `ar` must provide every key of `en` (enforced by the type).
 const en = {
+  // stage 28
+  test_gaps: "Test gaps", test_gaps_note: "Modules that no test reaches can break at import time without any test noticing. The platform can write an import smoke test for each, run it in the sandbox, and offer the passing ones for review - it never writes them into the project.",
+  propose_tests: "Propose import tests", propose_tests_q: "Generate import smoke tests for untested modules and run them in the sandbox? Nothing is written into the project.",
+  untested_modules: "Untested modules", proposed: "Proposed", import_failures: "Modules that fail to import", does_not_import: "does not import",
   // stage 27
   architecture: "Architecture", component: "Component", lang_col: "Language", level: "Level", depends_on_comp: "Depends on", used_by: "Used by",
   external: "External imports", boundary_violations: "Boundary violations", no_violations: "No cycles between components and no production code importing tests.",
@@ -104,6 +108,10 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
+  // stage 28
+  test_gaps: "فجوات الاختبار", test_gaps_note: "الوحدات التي لا يصل إليها أي اختبار قد تتعطل عند استيرادها دون أن يلاحظ أي اختبار. يمكن للمنصة كتابة اختبار استيراد بسيط لكل منها وتشغيله في البيئة المعزولة، ثم عرض الناجح منها للمراجعة - ولا تكتبها أبدًا داخل المشروع.",
+  propose_tests: "اقتراح اختبارات استيراد", propose_tests_q: "توليد اختبارات استيراد للوحدات غير المختبرة وتشغيلها في البيئة المعزولة؟ لن يُكتب شيء داخل المشروع.",
+  untested_modules: "وحدات غير مختبرة", proposed: "مقترحة", import_failures: "وحدات يفشل استيرادها", does_not_import: "لا يُستورد",
   // stage 27
   architecture: "البنية", component: "المكوّن", lang_col: "اللغة", level: "المستوى", depends_on_comp: "يعتمد على", used_by: "تستخدمه",
   external: "استيرادات خارجية", boundary_violations: "مخالفات الحدود", no_violations: "لا حلقات بين المكوّنات ولا كود إنتاجي يستورد الاختبارات.",

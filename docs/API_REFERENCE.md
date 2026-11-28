@@ -11,7 +11,7 @@ Authorization is per action and, for project resources, per project membership (
 `invalid_input` (413/422), `rate_limited` (429, with `Retry-After`), `unavailable` (503),
 `internal` (500, no internals exposed).
 
-Routes: **81**.
+Routes: **82**.
 
 | Method | Path | Operation | Request body | Query parameters |
 |---|---|---|---|---|
@@ -48,6 +48,7 @@ Routes: **81**.
 | GET | `/api/v1/projects/{project_id}/checkpoints` | Checkpoints | - | - |
 | GET | `/api/v1/projects/{project_id}/continuity-debt` | Continuity Debt | - | - |
 | POST | `/api/v1/projects/{project_id}/counterfactual` | Counterfactual | `Scenario` | - |
+| POST | `/api/v1/projects/{project_id}/generated-tests` | Generated Tests | - | - |
 | GET | `/api/v1/projects/{project_id}/graph` | Graph | - | - |
 | GET | `/api/v1/projects/{project_id}/immune` | Immune | - | - |
 | GET | `/api/v1/projects/{project_id}/impact` | Impact | - | `module` |

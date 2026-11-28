@@ -639,6 +639,27 @@ class Platform:
                               project_id=project_id, inputs={"tree_hash": snap.tree_hash})
         return dict(rep.model_dump())
 
+    def propose_tests(self, actor: Actor, project_id: str) -> dict[str, Any]:
+        """Import smoke tests for modules no test reaches, validated in the sandbox (recovery/testgen.py).
+        Nothing is written into the project."""
+        from yemendev.recovery.testgen import propose
+
+        self.guard.require(actor, Action.RUN_SANDBOXED, project_id, project_id=project_id)
+        _, snap = self.latest_scan(project_id)
+        sandbox, _note = self.sandbox_for(project_id)
+        root, ws = self.project_root(project_id), self.settings.workspaces_dir
+        rep = self.agents.run("testing", "generate_import_tests", (Action.READ, Action.RUN_SANDBOXED),
+                              lambda: propose(snap, root, sandbox, ws), project_id=project_id,
+                              inputs={"tree_hash": snap.tree_hash})
+        self.evidence.record(action="tests.generated", actor=actor.ref, target=project_id,
+                             outcome=f"{len(rep.proposed)} proposed, {len(rep.import_failures)} import failure(s)",
+                             body=EvidenceBody(details={"untested": rep.untested_modules[:200],
+                                                        "proposed": [t.path for t in rep.proposed],
+                                                        "import_failures": rep.import_failures[:50],
+                                                        "run_status": rep.run_status},
+                                               limitations=rep.limitations))
+        return dict(rep.model_dump())
+
     def research_hypotheses(self, actor: Actor) -> list[dict[str, Any]]:
         """The research agent's view: each hypothesis against the benchmark reports that exist."""
         from yemendev.agents.research_agent import evaluate

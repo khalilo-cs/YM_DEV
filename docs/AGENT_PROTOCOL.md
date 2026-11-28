@@ -19,8 +19,8 @@ Implements directive section 11. Code: `src/yemendev/agents/`.
 
 No agent may hold: approval decisions, project registration, token issuance, membership management,
 skill activation, task creation/cancellation, image builds, audit reading, advisory imports, backups and
-maintenance (`HUMAN_ONLY`). The directive's "Testing agent ... creates tests" is limited to running them: no agent
-writes test code.
+maintenance (`HUMAN_ONLY`). The testing agent's test *creation* is limited to import smoke tests for modules no test reaches
+(`recovery/testgen.py`), validated in the sandbox and offered for review - never written into a project.
 
 ## Invocation contract
 

@@ -117,6 +117,13 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   await page.waitForSelector("main [data-testid=architecture] table tbody tr");
   check(await page.locator("main [data-testid=architecture] table").first().locator("tbody tr").count() === arch.components.length && arch.components.length > 0,
     `architecture tab: ${arch.components.length} component(s) = architect agent (${arch.components.map((c) => c.name).join(",")})`);
+  await page.click("main [data-testid=test-gaps] button:has-text('اقتراح اختبارات استيراد')");
+  await page.click("dialog[open] button.primary");
+  await page.waitForSelector("main [data-testid=test-gaps] p:has-text('وحدات غير مختبرة')", { timeout: 120000 });
+  const gen = await api(aliceTok, `/projects/${pid}/generated-tests`, { method: "POST" });
+  check((await page.textContent("main [data-testid=test-gaps]")).includes(`وحدات غير مختبرة: ${nf.format(gen.untested_modules.length)}`)
+    && await page.locator("main [data-testid=test-gaps] .plain-list li").count() === gen.proposed.length + gen.import_failures.length,
+    `test gaps: ${gen.untested_modules.length} untested module(s), ${gen.proposed.length} validated import test(s) proposed = API`);
   await page.click("button[role=tab]:has-text('ماذا لو')");
   await page.waitForSelector("main select");
   await page.selectOption("main select", graph.nodes[0]);

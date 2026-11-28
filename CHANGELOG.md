@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-11-17 (unreleased)
 
 ### Added
+- Stage 28: test generation where justified - import smoke tests for modules no test reaches, validated in the sandbox and offered for review (`yemendev project gen-tests <id> --out DIR`, `POST /api/v1/projects/{id}/generated-tests`, Architecture tab); modules that fail to import are reported.
 - Stage 27: project architect agent (`GET /api/v1/projects/{id}/architecture`, project Architecture tab) and research agent (`GET /api/v1/research/hypotheses`, research centre); 10 agents. Fixed: virtualenvs and build caches with non-standard names were scanned and copied into sandbox workspaces (A-26).
 - Stage 26: section 16 UI sub-items - dashboard incidents and current risks, failure propagation in the dependency graph, skill lab details, policy violations and permissions in the security centre, diagnoses with confidence and model usage in the AI control centre; read-only views `GET /api/v1/incidents`, `/risks`, `/diagnostics/recent`, `/models/usage`, `/policy`; audit filter `outcome`/`newest_first`; model plans record their usage. Fixed: graph nodes drawn black (A-25).
 - Stage 25: process-count limit for the process sandbox (`max_processes`, RLIMIT_NPROC for the sandbox uid); data retention `yemendev maintenance prune` / `POST /api/v1/maintenance/prune` (admin, dry run by default, audited) with policy action `system.maintenance`; docs/DATA_LIFECYCLE.md (entity evaluation, sensitive data, retention).

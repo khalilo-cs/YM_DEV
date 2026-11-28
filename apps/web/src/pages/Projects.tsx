@@ -375,7 +375,39 @@ function Architecture({ id }: { id: string }) {
           </div>
         </div>
         <ul className="muted small">{a.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
+        <TestGaps id={id} />
       </div>
     )}</Async>
+  );
+}
+
+type Gen = { untested_modules: string[]; proposed: { module: string; path: string; content: string }[];
+  import_failures: { module: string; error: string }[]; skipped: { module: string; reason: string }[]; run_status: string | null; limitations: string[] };
+
+function TestGaps({ id }: { id: string }) {
+  const { t, fmtNum } = useI18n();
+  const [r, setR] = useState<Gen | null>(null);
+  const save = (path: string, content: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
+    const el = document.createElement("a");
+    el.href = url; el.download = path.split("/").pop() || "test.txt"; el.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="card" data-testid="test-gaps">
+      <h3>{t("test_gaps")}</h3>
+      <p className="muted small">{t("test_gaps_note")}</p>
+      <ConfirmButton label={t("propose_tests")} question={t("propose_tests_q")} onConfirm={async () => setR(await api<Gen>(`/projects/${id}/generated-tests`, { method: "POST" }))} />
+      {r && (
+        <>
+          <p>{t("untested_modules")}: {fmtNum(r.untested_modules.length)} · {t("proposed")}: {fmtNum(r.proposed.length)} · {t("import_failures")}: {fmtNum(r.import_failures.length)}</p>
+          {r.proposed.length > 0 && <ul className="plain-list">{r.proposed.map((x) => (
+            <li key={x.path}><Code>{x.path}</Code> <span className="muted small">({x.module})</span> <button className="link" onClick={() => save(x.path, x.content)}>{t("download")}</button></li>))}</ul>}
+          {r.import_failures.length > 0 && <><h3>{t("import_failures")}</h3><ul className="plain-list">{r.import_failures.map((f) => (
+            <li key={f.module}><Badge v={t("does_not_import")} tone="bad" /> <Code>{f.module}</Code><div className="small"><Code>{f.error}</Code></div></li>))}</ul></>}
+          <ul className="muted small">{r.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
+        </>
+      )}
+    </div>
   );
 }
