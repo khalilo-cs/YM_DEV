@@ -464,6 +464,37 @@ def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
     def maintenance_prune(body: PruneRequest, a: Who) -> dict[str, Any]:
         return platform.prune(a, body.older_than_days, body.keep_backups, body.checkpoints, body.apply)
 
+    @app.get("/api/v1/incidents")
+    def incidents_view(a: Who, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> list[dict[str, Any]]:
+        from yemendev.overview import incidents
+
+        return incidents(platform, a, limit)
+
+    @app.get("/api/v1/risks")
+    def risks_view(a: Who, limit: Annotated[int, Query(ge=1, le=100)] = 10) -> dict[str, Any]:
+        from yemendev.overview import current_risks
+
+        return current_risks(platform, a, limit)
+
+    @app.get("/api/v1/diagnostics/recent")
+    def diagnostics_recent(a: Who, limit: Annotated[int, Query(ge=1, le=50)] = 10) -> list[dict[str, Any]]:
+        from yemendev.overview import recent_diagnoses
+
+        return recent_diagnoses(platform, a, limit)
+
+    @app.get("/api/v1/models/usage")
+    def models_usage(a: Who) -> dict[str, Any]:
+        from yemendev.overview import model_usage
+
+        return model_usage(platform, a)
+
+    @app.get("/api/v1/policy")
+    def policy_view(a: Who) -> list[dict[str, Any]]:
+        from yemendev.overview import policy_table
+
+        read(a, "policy")
+        return policy_table()
+
     @app.get("/api/v1/schedules")
     def schedules_list(a: Who) -> list[dict[str, Any]]:
         from yemendev.orion.schedules import is_overdue
@@ -633,9 +664,12 @@ def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
 
     @app.get("/api/v1/audit")
     def audit(a: Who, after_seq: Annotated[int, Query(ge=0)] = 0,
-              limit: Annotated[int, Query(ge=1, le=1000)] = 100) -> list[Any]:
+              limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+              outcome: Annotated[str | None, Query(pattern=r"^[a-z_]{1,40}$")] = None,
+              newest_first: bool = False) -> list[Any]:
         read_audit(a)
-        return [e.model_dump() for e in platform.audit.list(limit=limit, after_seq=after_seq)]
+        return [e.model_dump() for e in platform.audit.list(limit=limit, after_seq=after_seq, outcome=outcome,
+                                                            newest_first=newest_first)]
 
     @app.get("/api/v1/audit/verify")
     def audit_verify(a: Who) -> dict[str, Any]:

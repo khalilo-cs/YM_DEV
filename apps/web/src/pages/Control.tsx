@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api } from "../api";
 import { Async, Badge, Code, ConfirmButton, ErrorBox, ShortId, useApi, useI18n } from "../ui";
 
@@ -21,6 +21,7 @@ export function Agents() {
       )}</Async>
       <Queue />
       <Schedules />
+      <Confidence />
       <h2>{t("agent_runs")}</h2>
       <Async q={reg}>{(agents) => <RecentRuns names={agents.map((a) => a.name)} fmtDate={fmtDate} />}</Async>
     </section>
@@ -115,6 +116,39 @@ function Schedules() {
   );
 }
 
+type Diagnosis = { task_id: string; at: string; summary: string; runs_compared: number; reproducible_problem: boolean; flaky: number;
+  hypotheses: { category: string; statement: string; confidence: number; status: string }[]; limitations: string[] };
+type Usage = { calls: number; failed_calls: number; models: string[]; mean_latency_seconds: number | null; tokens: Record<string, number>; note: string };
+
+function Confidence() {
+  const { t, fmtDate, fmtNum } = useI18n();
+  const d = useApi<Diagnosis[]>("/diagnostics/recent?limit=5");
+  const u = useApi<Usage>("/models/usage");
+  return (
+    <>
+      <h2>{t("confidence_title")}</h2>
+      <p className="muted small">{t("confidence_note")}</p>
+      <Async q={d} empty={(x) => x.length === 0}>{(x) => (
+        <table><thead><tr><th>{t("task")}</th><th>{t("hypothesis")}</th><th>{t("confidence")}</th><th>{t("uncertainty")}</th></tr></thead>
+          <tbody>{x.flatMap((dg) => dg.hypotheses.length === 0 ? [
+            <tr key={dg.task_id}><td><a href={`#/tasks/${dg.task_id}`}><ShortId v={dg.task_id} /></a><div className="muted small">{fmtDate(dg.at)}</div></td>
+              <td colSpan={3} className="muted"><bdi>{dg.summary}</bdi></td></tr>] : dg.hypotheses.map((h, i) => (
+            <tr key={dg.task_id + i}><td>{i === 0 && <><a href={`#/tasks/${dg.task_id}`}><ShortId v={dg.task_id} /></a><div className="muted small">{fmtDate(dg.at)}</div></>}</td>
+              <td><Badge v={h.category} /> <bdi className="small">{h.statement}</bdi></td>
+              <td><meter min={0} max={1} value={h.confidence} title={String(h.confidence)} /> {fmtNum(h.confidence)}</td>
+              <td className="small"><Badge v={h.status} tone="warn" />{" "}{t("runs_compared")}: {dg.runs_compared}{dg.flaky > 0 && <> · {t("flaky")}: {dg.flaky}</>}
+                {!dg.reproducible_problem && <> · {t("not_reproducible")}</>}</td></tr>
+          )))}</tbody></table>
+      )}</Async>
+      <h3>{t("model_usage")}</h3>
+      <Async q={u}>{(x) => x.calls === 0 && x.failed_calls === 0 ? <p className="empty">{t("no_model_calls")}</p> : (
+        <p>{t("calls")}: {fmtNum(x.calls)} · {t("failed_calls")}: {fmtNum(x.failed_calls)} · {t("mean_latency")}: {x.mean_latency_seconds === null ? "—" : `${fmtNum(x.mean_latency_seconds)} ${t("seconds")}`}
+          {" "}· {t("tokens")}: {Object.entries(x.tokens).map(([k, v]) => `${k}=${fmtNum(v)}`).join(" ")} · <code dir="ltr">{x.models.join(", ")}</code></p>
+      )}</Async>
+    </>
+  );
+}
+
 function RecentRuns({ names, fmtDate }: { names: string[]; fmtDate: (s?: string | null) => string }) {
   const { t } = useI18n();
   return <>{names.map((n) => <AgentRuns key={n} name={n} fmtDate={fmtDate} label={t("agent")} />)}</>;
@@ -131,26 +165,77 @@ function AgentRuns({ name, fmtDate, label }: { name: string; fmtDate: (s?: strin
   );
 }
 
-type Skill = { id: string; version: number; status: string; spec: { name: string; description: string } };
+type Skill = { id: string; version: number; status: string; content_hash: string; created_by: string; created_at: string;
+  spec: { name: string; description: string; languages: string[]; frameworks: string[]; python_versions: string; origin: string;
+    preconditions: { hypothesis_category: string; signals: Record<string, string> }; failure_modes: string[]; expected_effects: string[];
+    test_cases: unknown[]; rollback_strategy: string } };
+type SkillDetail = Skill & { validations: { id: string; skill_version: number; passed: boolean; kind: string; results: { name?: string; passed?: boolean; detail?: string }[]; created_at: string }[];
+  field_stats: { successes: number; failures: number; confidence: number } };
 
 export function Skills() {
   const { t } = useI18n();
   const q = useApi<Skill[]>("/skills");
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <section>
       <h1>{t("nav_skills")}</h1>
+      <p className="muted small">{t("skills_note")}</p>
       <Async q={q} empty={(d) => d.length === 0}>{(d) => (
         <table><thead><tr><th>{t("name")}</th><th>{t("version")}</th><th>{t("status")}</th><th /></tr></thead>
           <tbody>{d.map((s) => (
-            <tr key={s.id + s.version}><td><bdi>{s.spec.name}</bdi><div className="muted"><bdi>{s.spec.description}</bdi></div></td><td>{s.version}</td><td><Badge v={s.status} /></td>
-              <td className="row">
-                <ConfirmButton label={t("validate")} question={t("validate")} kind="plain" disabled={!["proposed", "rejected", "verified", "active"].includes(s.status)}
-                  onConfirm={async () => { await api(`/skills/${s.id}/validate`, { method: "POST" }); q.reload(); }} />
-                <ConfirmButton label={t("request_activation")} question={t("request_activation_q")} kind="plain" disabled={s.status !== "verified"}
-                  onConfirm={async () => { await api(`/skills/${s.id}/activation-requests`, { method: "POST" }); q.reload(); }} />
-              </td></tr>
+            <Fragment key={s.id + s.version}>
+              <tr><td><button className="link" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}><bdi>{s.spec.name}</bdi></button>
+                <div className="muted"><bdi>{s.spec.description}</bdi></div></td><td>{s.version}</td><td><Badge v={s.status} /></td>
+                <td className="row">
+                  <ConfirmButton label={t("validate")} question={t("validate")} kind="plain" disabled={!["proposed", "rejected", "verified", "active"].includes(s.status)}
+                    onConfirm={async () => { await api(`/skills/${s.id}/validate`, { method: "POST" }); q.reload(); }} />
+                  <ConfirmButton label={t("request_activation")} question={t("request_activation_q")} kind="plain" disabled={s.status !== "verified"}
+                    onConfirm={async () => { await api(`/skills/${s.id}/activation-requests`, { method: "POST" }); q.reload(); }} />
+                </td></tr>
+              {open === s.id && <tr><td colSpan={4}><SkillInfo id={s.id} all={d} /></td></tr>}
+            </Fragment>
           ))}</tbody></table>
       )}</Async>
     </section>
+  );
+}
+
+function SkillInfo({ id, all }: { id: string; all: Skill[] }) {
+  const { t, fmtDate, fmtNum } = useI18n();
+  const q = useApi<SkillDetail>(`/skills/${id}`);
+  return (
+    <Async q={q}>{(s) => {
+      const versions = all.filter((x) => x.spec.name === s.spec.name).sort((a, b) => b.version - a.version);
+      return (
+        <div className="card" data-testid="skill-detail">
+          <div className="grid2">
+            <div>
+              <h3>{t("compatibility")}</h3>
+              <p>{t("languages")}: <Code>{s.spec.languages.join(", ")}</Code> · Python <Code>{s.spec.python_versions}</Code>
+                {s.spec.frameworks.length > 0 && <> · <Code>{s.spec.frameworks.join(", ")}</Code></>}</p>
+              <p>{t("applies_when")}: <Badge v={s.spec.preconditions.hypothesis_category} /> {Object.entries(s.spec.preconditions.signals).map(([k, v]) => <Code key={k}>{k}={v} </Code>)}</p>
+              <p className="muted small">{t("origin")}: <Code>{s.spec.origin}</Code> · <Code>{s.created_by}</Code> · {t("rollback")}: <Code>{s.spec.rollback_strategy}</Code></p>
+              <p className="muted small">{t("content_hash")}: <Code>{s.content_hash.slice(0, 16)}…</Code></p>
+            </div>
+            <div>
+              <h3>{t("field_history")}</h3>
+              <p>{t("successes")}: {fmtNum(s.field_stats.successes)} · {t("failures")}: {fmtNum(s.field_stats.failures)} · {t("confidence")}: <meter min={0} max={1} value={s.field_stats.confidence} /> {fmtNum(s.field_stats.confidence)}</p>
+              {s.spec.failure_modes.length > 0 && <><h3>{t("failure_modes")}</h3><ul className="small">{s.spec.failure_modes.map((f) => <li key={f}><bdi>{f}</bdi></li>)}</ul></>}
+              <h3>{t("versions")}</h3>
+              <ul className="small">{versions.map((v) => <li key={v.version}>v{v.version} <Badge v={v.status} /> {fmtDate(v.created_at)}</li>)}</ul>
+            </div>
+          </div>
+          <h3>{t("validation_runs")}</h3>
+          {s.validations.length === 0 ? <p className="empty">{t("empty")}</p> : (
+            <table><thead><tr><th>{t("created")}</th><th>{t("version")}</th><th>{t("kind")}</th><th>{t("result")}</th><th>{t("evidence")}</th></tr></thead>
+              <tbody>{s.validations.map((v) => (
+                <tr key={v.id}><td>{fmtDate(v.created_at)}</td><td>v{v.skill_version}</td><td><Badge v={v.kind} /></td>
+                  <td><Badge v={v.passed ? t("ok") : t("wrong")} tone={v.passed ? "good" : "bad"} /></td>
+                  <td className="small">{v.results.slice(0, 4).map((r, i) => <div key={i}><bdi>{r.name ?? ""} {r.detail ?? ""}</bdi></div>)}</td></tr>
+              ))}</tbody></table>
+          )}
+        </div>
+      );
+    }}</Async>
   );
 }

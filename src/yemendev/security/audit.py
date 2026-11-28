@@ -86,12 +86,17 @@ class AuditLog:
             )
         return event_id
 
-    def list(self, limit: int = 100, after_seq: int = 0) -> list[AuditEvent]:
+    def list(self, limit: int = 100, after_seq: int = 0, outcome: str | None = None,
+             newest_first: bool = False) -> list[AuditEvent]:
         limit = max(1, min(limit, 1000))
+        where, args = "seq > ?", list[int | str]([after_seq])
+        if outcome is not None:
+            where, args = where + " AND outcome = ?", [*args, outcome]
+        order = "DESC" if newest_first else "ASC"
         with self._db.read() as conn:
             rows = conn.execute(
-                "SELECT * FROM audit_events WHERE seq > ? ORDER BY seq LIMIT ?", (after_seq, limit)
-            ).fetchall()
+                f"SELECT * FROM audit_events WHERE {where} ORDER BY seq {order} LIMIT ?",  # noqa: S608 - fixed text
+                (*args, limit)).fetchall()
         return [
             AuditEvent(
                 seq=r["seq"],

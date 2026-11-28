@@ -70,6 +70,16 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   await page.waitForSelector(".graph svg .node");
   const nodes = await page.locator(".graph svg .node").count();
   check(nodes === graph.nodes.length, `graph renders ${nodes} nodes = API ${graph.nodes.length}`);
+  // regression: node boxes were drawn with the SVG default fill (black) because the CSS never matched
+  const fills = await page.locator(".graph svg rect.node").evaluateAll((els) => els.map((e) => getComputedStyle(e).fill));
+  check(fills.every((f) => f !== "rgb(0, 0, 0)" && f !== "black"), `graph nodes are styled, none drawn black (${[...new Set(fills)].join(" | ")})`);
+  const target = graph.critical_modules[0] || graph.nodes[0];
+  await page.locator(".graph svg g[role=button]", { has: page.locator(`title:text-is("${target}")`) }).click();
+  await page.waitForSelector("main [data-testid=impact]");
+  const imp = await api(aliceTok, `/projects/${pid}/impact?module=${encodeURIComponent(target)}`);
+  const impRows = await page.locator("main [data-testid=impact] table tbody tr").count();
+  check(impRows === imp.impacted.length && await page.locator(".graph svg rect.node.hit").count() === imp.impacted.filter((x) => graph.nodes.includes(x.module)).length,
+    `failure propagation from '${target}': ${impRows} module(s) = API, highlighted in the graph`);
   await page.screenshot({ path: shots + "/05-graph-ar.png", fullPage: true });
 
   // 3b. every other project tab renders real data without an error box
@@ -258,6 +268,22 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   await page.click("main tr:has-text('readiness') button:has-text('تعطيل')");
   await page.waitForSelector("main tr:has-text('readiness') .badge:has-text('معطّل')");
   check((await api(bobTok, "/schedules"))[0].enabled === false, "schedule disabled from the UI");
+  const diags = await api(bobTok, "/diagnostics/recent?limit=5");
+  const hyps = diags.reduce((n, d) => n + Math.max(1, d.hypotheses.length), 0);
+  check(await page.locator("main h2:has-text('الثقة وعدم اليقين') + p + table tbody tr").count() === hyps && diags.length > 0,
+    `AI control shows ${diags.length} diagnoses with confidence = API (${hyps} rows)`);
+  check((await page.textContent("main")).includes("لم يُسجَّل أي استدعاء لنموذج") && (await api(bobTok, "/models/usage")).calls === 0,
+    "model usage: no calls recorded, stated as such");
+  const skills = await api(bobTok, "/skills");
+  if (skills.length > 0) {
+    await page.goto(base + "/app/#/skills");
+    await page.click(`main button.link:has-text('${skills[0].spec.name}')`);
+    await page.waitForSelector("main [data-testid=skill-detail]");
+    const sd = await api(bobTok, `/skills/${skills[0].id}`);
+    check((await page.textContent("main [data-testid=skill-detail]")).includes(sd.spec.languages[0]) && (await page.textContent("main [data-testid=skill-detail]")).includes(nf.format(sd.field_stats.successes)),
+      `skill lab shows compatibility, versions and field history of '${sd.spec.name}' (${sd.validations.length} validation run(s))`);
+    await page.screenshot({ path: shots + "/10c-skill-detail-ar.png", fullPage: true });
+  } else check(false, "the verified repair produced a candidate skill");
   await page.screenshot({ path: shots + "/10b-schedules-ar.png", fullPage: true });
 
   // 7. security page: integrity check through UI
@@ -265,12 +291,28 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   await page.click("main button.primary");
   await page.waitForSelector("main p.ok, main div.error");
   check(await page.locator("main p.ok").count() === 1, "integrity verification reports intact chain");
+  const denied = await api(bobTok, "/audit?outcome=denied&newest_first=true&limit=20");
+  check(await page.locator("main [data-testid=violations] tbody tr").count() === denied.length && denied.some((e) => e.action === "approval.decide"),
+    `policy violations: ${denied.length} refused operation(s) = API, including the refused self-approval`);
+  await page.click("main details summary:has-text('الصلاحيات')");
+  const pol = await api(bobTok, "/policy");
+  check(await page.locator("main [data-testid=policy] tbody tr").count() === pol.length, `permissions table lists ${pol.length} actions = API`);
   check((await page.textContent("main")).includes("غير مستوردة"), "security centre states that no advisory database is imported");
   const pv = await api(bobTok, "/system/vulnerabilities");
   await page.click("main button:has-text('فحص اعتماديات المنصة')");
   await page.waitForSelector("main .stats .stat");
   check((await page.locator("main .stats .stat").first().locator(".stat-v").textContent()) === nf.format(pv.checked), `platform dependency check: ${pv.checked} components checked = API`);
   await page.screenshot({ path: shots + "/11-security-ar.png", fullPage: true });
+
+  // dashboard attention cards (after real work happened)
+  await page.goto(base + "/app/#/");
+  await page.waitForSelector("main [data-testid=current-risks]");
+  await page.waitForFunction(() => !document.querySelector("main [data-testid=current-risks] [role=status]"));
+  const rk = await api(bobTok, "/risks?limit=6");
+  const inc = await api(bobTok, "/incidents?limit=6");
+  check(await page.locator("main [data-testid=current-risks] li").count() === rk.risks.length && await page.locator("main [data-testid=incidents] li").count() === inc.length,
+    `dashboard: ${rk.risks.length} current risk(s) and ${inc.length} incident(s) = API`);
+  await page.screenshot({ path: shots + "/02b-dashboard-attention-ar.png", fullPage: true });
 
   // 8. mobile width: no horizontal page scroll
   await page.setViewportSize({ width: 390, height: 844 });

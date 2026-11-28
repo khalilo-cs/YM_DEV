@@ -24,6 +24,8 @@ export function Security() {
       {res && (res.valid ? <p className="ok">{t("integrity_ok")} ({res.audit_events} / {res.evidence_records})</p>
         : <div className="error"><strong>{t("integrity_bad")}</strong><ul>{res.problems.map((p) => <li key={p}><bdi>{p}</bdi></li>)}</ul></div>)}
       <SupplyChain />
+      <Violations />
+      <Permissions />
       <h2>{t("audit_events")}</h2>
       {adminOnly ? <p className="muted">{t("admin_only")}</p> : (
         <Async q={audit} empty={(d) => d.length === 0}>{(d) => (
@@ -176,5 +178,39 @@ function Backups({ onChange }: { onChange: () => void }) {
         </>
       )}
     </>
+  );
+}
+
+type Rule = { action: string; min_role: string; sensitivity: string; agents_allowed: boolean };
+
+function Violations() {
+  const { t, fmtDate } = useI18n();
+  const q = useApi<AuditEvent[]>("/audit?outcome=denied&newest_first=true&limit=20");
+  const adminOnly = q.error instanceof ApiError && q.error.status === 403;
+  return (
+    <>
+      <h2>{t("policy_violations")}</h2>
+      {adminOnly ? <p className="muted">{t("admin_only")}</p> : (
+        <Async q={q} empty={(d) => d.length === 0}>{(d) => (
+          <table data-testid="violations"><thead><tr><th>{t("created")}</th><th>{t("actor")}</th><th>{t("action")}</th><th>{t("target")}</th></tr></thead>
+            <tbody>{d.map((e) => <tr key={e.seq}><td>{fmtDate(e.created_at)}</td><td><Code>{e.actor}</Code></td><td><Code>{e.action}</Code></td><td><Code>{e.target}</Code></td></tr>)}</tbody></table>
+        )}</Async>
+      )}
+    </>
+  );
+}
+
+function Permissions() {
+  const { t } = useI18n();
+  const q = useApi<Rule[]>("/policy");
+  return (
+    <details>
+      <summary><strong>{t("permissions")}</strong> <span className="muted small">{t("permissions_note")}</span></summary>
+      <Async q={q}>{(d) => (
+        <table data-testid="policy"><thead><tr><th>{t("action")}</th><th>{t("min_role")}</th><th>{t("sensitivity")}</th><th>{t("agents_allowed")}</th></tr></thead>
+          <tbody>{d.map((r) => <tr key={r.action}><td><Code>{r.action}</Code></td><td><Badge v={r.min_role} /></td>
+            <td>{r.sensitivity === "sensitive" ? <Badge v={t("needs_approval")} tone="warn" /> : "—"}</td><td>{r.agents_allowed ? t("yes") : t("no")}</td></tr>)}</tbody></table>
+      )}</Async>
+    </details>
   );
 }

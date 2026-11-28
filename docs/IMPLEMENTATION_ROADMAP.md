@@ -31,5 +31,6 @@ Working in independently verifiable stages. "Done" = acceptance tests pass in CI
 | 23 | Desktop app (Tauri 2) around the web UI | **Done (Linux) - desktop E2E 17/17, ADR-0019** |
 | 24 | ORION recurring schedules; prompt-injection defences; JS/TS plan review | **Done - ADR-0020** |
 | 25 | Process-count limit (process sandbox); data retention and entity evaluation (section 9) | **Done** |
+| 26 | UI sub-items of section 16: incidents, risks, failure propagation, skill lab, policy violations, permissions, confidence, model usage | **Done - browser E2E 66/66** |
 | blocked | Real-model evaluation, comparative baseline B, Android/desktop builds (no model / SDKs here) | Blocked in this environment |
 | later | Desktop (Tauri) and mobile companion apps, real-model evaluation | Not started |

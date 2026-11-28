@@ -5,6 +5,7 @@ from __future__ import annotations
 import difflib
 from enum import StrEnum
 from pathlib import PurePosixPath
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -52,6 +53,8 @@ class RepairPlan(BaseModel):
     rationale: str = Field(default="", max_length=4000)
     # Text that looks like instructions found in what the model was shown (possible prompt injection).
     untrusted_input_signals: list[str] = Field(default_factory=list, max_length=50)
+    # For model plans: which model, how long it took and the tokens it reported (resource consumption).
+    model_usage: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("patches")
     @classmethod

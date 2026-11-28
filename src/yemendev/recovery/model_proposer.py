@@ -91,4 +91,6 @@ def propose_with_model(adapter: ModelAdapter, diag: DiagnosticReport, root: Path
         raise ValueError("model proposed no edits to files it was shown")
     return RepairPlan(id=new_id("pln"), description="Model-proposed repair (untrusted until verified)",
                       source=PlanSource.MODEL, source_ref=f"{resp.adapter}:{resp.model}", patches=patches,
-                      rationale=out.rationale, untrusted_input_signals=signals[:50])
+                      rationale=out.rationale, untrusted_input_signals=signals[:50],
+                      model_usage={"adapter": resp.adapter, "model": resp.model,
+                                   "latency_seconds": resp.latency_seconds, **resp.usage})

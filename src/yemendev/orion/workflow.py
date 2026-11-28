@@ -460,7 +460,8 @@ class RepairWorkflow:
                                outcome=f"{len(plans)} plan(s)", task_id=t.id,
                                body=EvidenceBody(details={"plans": [{"id": p.id, "source": p.source.value,
                                                                      "source_ref": p.source_ref,
-                                                                     "files": [x.path for x in p.patches]}
+                                                                     "files": [x.path for x in p.patches],
+                                                                     "model_usage": p.model_usage}
                                                                     for p in plans], "notes": notes}))
         if not plans:
             raise Stop(TaskStatus.NO_ACTION, "no repair plan could be proposed; " + "; ".join(notes))

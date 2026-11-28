@@ -58,6 +58,7 @@ export default function Dashboard() {
         </>
       )}</Async>
       <Health />
+      <Attention />
       <h2>{t("recent_tasks")}</h2>
       <Async q={tasks} empty={(d) => d.length === 0}>{(d) => (
         <table><thead><tr><th>{t("task")}</th><th>{t("status")}</th><th>{t("step")}</th><th>{t("created")}</th></tr></thead>
@@ -93,6 +94,44 @@ function Health() {
         <Async q={a}>{(x) => Object.keys(x.advisories).length === 0 ? <p><Badge v={t("not_imported")} tone="warn" /> <span className="muted">{t("vulns_unknown")}</span></p> : (
           <p>{fmtNum(Object.values(x.advisories).reduce((m, n) => m + n, 0))} {t("advisories_n")}
             {x.newest_advisory_age_days !== null && <span className="muted"> · {fmtNum(x.newest_advisory_age_days)} {t("days")}</span>}</p>
+        )}</Async>
+      </div>
+    </div>
+  );
+}
+
+type Incident = { kind: string; at: string | null; status: string; subject: string; project_id: string | null; detail: string };
+type Risks = { risks: { project_id: string; project: string; subject: string; kind: string; score: number | null; explanation: string }[]; not_assessed: string[]; note: string };
+
+function Attention() {
+  const { t, fmtDate, fmtNum } = useI18n();
+  const inc = useApi<Incident[]>("/incidents?limit=6");
+  const risks = useApi<Risks>("/risks?limit=6");
+  return (
+    <div className="grid2">
+      <div className="card" data-testid="incidents">
+        <h2>{t("recent_incidents")}</h2>
+        <Async q={inc} empty={(d) => d.length === 0}>{(d) => (
+          <ul className="plain-list">{d.map((x) => (
+            <li key={x.kind + x.subject + x.at}><Badge v={x.status} tone="bad" />{" "}
+              {x.kind === "task" ? <a href={`#/tasks/${x.subject}`}><ShortId v={x.subject} /></a> : <ShortId v={x.subject} />}
+              <span className="muted small"> · {fmtDate(x.at)}</span><div className="small"><bdi>{x.detail}</bdi></div></li>
+          ))}</ul>
+        )}</Async>
+      </div>
+      <div className="card" data-testid="current-risks">
+        <h2>{t("current_risks")}</h2>
+        <Async q={risks} empty={(d) => d.risks.length === 0 && d.not_assessed.length === 0}>{(d) => (
+          <>
+            {d.risks.length === 0 ? <p className="empty">{t("empty")}</p> : (
+              <ul className="plain-list">{d.risks.map((r) => (
+                <li key={r.project_id + r.kind + r.subject}><a href={`#/projects/${r.project_id}`}><bdi>{r.project}</bdi></a> · <code dir="ltr">{r.subject}</code>
+                  {r.score !== null && <> · <strong>{fmtNum(r.score)}</strong></>}<div className="muted small"><bdi>{r.explanation}</bdi></div></li>
+              ))}</ul>
+            )}
+            {d.not_assessed.length > 0 && <p className="muted small">{t("not_scanned")}: <bdi>{d.not_assessed.join("، ")}</bdi></p>}
+            <p className="muted small"><bdi>{d.note}</bdi></p>
+          </>
         )}</Async>
       </div>
     </div>

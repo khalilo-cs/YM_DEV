@@ -11,7 +11,7 @@ Authorization is per action and, for project resources, per project membership (
 `invalid_input` (413/422), `rate_limited` (429, with `Retry-After`), `unavailable` (503),
 `internal` (500, no internals exposed).
 
-Routes: **74**.
+Routes: **79**.
 
 | Method | Path | Operation | Request body | Query parameters |
 |---|---|---|---|---|
@@ -21,22 +21,26 @@ Routes: **74**.
 | GET | `/api/v1/approvals` | Approvals | - | `status` |
 | GET | `/api/v1/approvals/{approval_id}` | Approval | - | - |
 | POST | `/api/v1/approvals/{approval_id}` | Decide | `Decide` | - |
-| GET | `/api/v1/audit` | Audit | - | `after_seq`, `limit` |
+| GET | `/api/v1/audit` | Audit | - | `after_seq`, `limit`, `outcome`, `newest_first` |
 | GET | `/api/v1/audit/verify` | Audit Verify | - | - |
 | GET | `/api/v1/continuity/backups` | Backups | - | - |
 | POST | `/api/v1/continuity/backups` | Create Backup | - | - |
 | POST | `/api/v1/continuity/backups/{backup_id}/verify` | Verify Backup | - | - |
 | GET | `/api/v1/continuity/readiness` | Readiness | - | - |
+| GET | `/api/v1/diagnostics/recent` | Diagnostics Recent | - | `limit` |
 | GET | `/api/v1/evidence` | Evidence | - | `task_id`, `limit` |
 | GET | `/api/v1/evidence/{evidence_id}` | Evidence One | - | - |
 | GET | `/api/v1/health` | Health | - | - |
+| GET | `/api/v1/incidents` | Incidents View | - | `limit` |
 | GET | `/api/v1/integrity/verify` | Integrity Verify | - | - |
 | GET | `/api/v1/keys/self` | Own Key | - | - |
 | POST | `/api/v1/keys/trusted` | Trust Key | `TrustKey` | - |
 | POST | `/api/v1/maintenance/prune` | Maintenance Prune | `PruneRequest` | - |
 | GET | `/api/v1/metrics` | Metrics | - | - |
 | GET | `/api/v1/models` | Models | - | - |
+| GET | `/api/v1/models/usage` | Models Usage | - | - |
 | POST | `/api/v1/passports/verify` | Passport Verify | object | - |
+| GET | `/api/v1/policy` | Policy View | - | - |
 | GET | `/api/v1/projects` | Projects | - | - |
 | POST | `/api/v1/projects` | Register | `RegisterProject` | - |
 | GET | `/api/v1/projects/{project_id}` | Project | - | - |
@@ -63,6 +67,7 @@ Routes: **74**.
 | GET | `/api/v1/queue` | Queue | - | `limit` |
 | GET | `/api/v1/research/benchmarks` | Research Benchmarks | - | - |
 | GET | `/api/v1/research/benchmarks/{source}/{name}` | Research Benchmark | - | - |
+| GET | `/api/v1/risks` | Risks View | - | `limit` |
 | GET | `/api/v1/schedules` | Schedules List | - | - |
 | POST | `/api/v1/schedules` | Schedules Create | `ScheduleCreate` | - |
 | DELETE | `/api/v1/schedules/{schedule_id}` | Schedules Delete | - | - |

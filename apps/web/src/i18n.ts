@@ -1,5 +1,19 @@
 // All UI strings live here. `ar` must provide every key of `en` (enforced by the type).
 const en = {
+  // stage 26
+  actor: "Actor", agents_allowed: "Agents allowed", applies_when: "Applies when", calls: "Calls", compatibility: "Compatibility",
+  confidence_title: "Diagnoses: confidence and uncertainty", confidence_note: "Hypotheses are rule-based and never proven; confidence is a prior, not a probability that the cause is right.",
+  content_hash: "Content hash", current_risks: "Current risks", failed_calls: "Failed calls", failure_modes: "Known failure modes",
+  failure_propagation: "Failure propagation from", failures: "Failures", field_history: "Field history", flaky: "flaky",
+  graph_click_hint: "Select a module to see where its failure can propagate (static import reachability).",
+  hypothesis: "Hypothesis", mean_latency: "Mean latency", min_role: "Minimum role", model_usage: "Model usage",
+  module: "Module", needs_approval: "needs a human approval", no_model_calls: "No model calls recorded.",
+  no_propagation: "Nothing imports this module: a failure here does not propagate.", not_reproducible: "not reproducible",
+  not_scanned: "Not scanned yet", origin: "Origin", permissions: "Permissions", permissions_note: "(static policy: who may do what)",
+  policy_violations: "Policy violations (refused operations)", recent_incidents: "Recent incidents", rollback: "Rollback",
+  runs_compared: "runs compared", sensitivity: "Sensitivity", single_points: "Single points of failure",
+  skills_note: "Skills are validated in the sandbox before activation, and activation needs a human approval.",
+  successes: "Successes", test: "test", tokens: "Tokens", uncertainty: "Uncertainty", validation_runs: "Validation runs", versions: "Versions",
   // stage 21
   vulns: "Vulnerabilities", sbom: "SBOM", history: "History", checkpoints: "Checkpoints",
   vulnerabilities: "Known vulnerabilities", checked_components: "Components checked", not_checkable: "Not checkable",
@@ -82,6 +96,20 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
+  // stage 26
+  actor: "المنفِّذ", agents_allowed: "مسموح للوكلاء", applies_when: "يُطبَّق عندما", calls: "الاستدعاءات", compatibility: "التوافق",
+  confidence_title: "التشخيصات: الثقة وعدم اليقين", confidence_note: "الفرضيات مبنية على قواعد ولا تُعدّ مثبتة أبدًا؛ الثقة تقدير مبدئي وليست احتمال صحة السبب.",
+  content_hash: "بصمة المحتوى", current_risks: "المخاطر الحالية", failed_calls: "استدعاءات فاشلة", failure_modes: "أنماط الفشل المعروفة",
+  failure_propagation: "انتشار الفشل من", failures: "الإخفاقات", field_history: "سجل الاستخدام الفعلي", flaky: "متذبذب",
+  graph_click_hint: "اختر وحدة لترى إلى أين يمكن أن ينتشر فشلها (وفق علاقات الاستيراد الثابتة).",
+  hypothesis: "الفرضية", mean_latency: "متوسط زمن الاستجابة", min_role: "أدنى دور", model_usage: "استهلاك النموذج",
+  module: "الوحدة", needs_approval: "يحتاج موافقة بشرية", no_model_calls: "لم يُسجَّل أي استدعاء لنموذج.",
+  no_propagation: "لا شيء يستورد هذه الوحدة: فشلها لا ينتشر.", not_reproducible: "غير قابل للتكرار",
+  not_scanned: "لم تُفحص بعد", origin: "المصدر", permissions: "الصلاحيات", permissions_note: "(السياسة الثابتة: من يحق له ماذا)",
+  policy_violations: "مخالفات السياسة (عمليات مرفوضة)", recent_incidents: "أحدث الحوادث", rollback: "التراجع",
+  runs_compared: "تشغيلات مقارَنة", sensitivity: "الحساسية", single_points: "نقاط الفشل الوحيدة",
+  skills_note: "تُتحقَّق المهارات في البيئة المعزولة قبل تفعيلها، والتفعيل يحتاج موافقة بشرية.",
+  successes: "النجاحات", test: "اختبار", tokens: "الرموز", uncertainty: "عدم اليقين", validation_runs: "تشغيلات التحقق", versions: "الإصدارات",
   // stage 21
   vulns: "الثغرات", sbom: "قائمة المكوّنات", history: "السجل", checkpoints: "نقاط الاستعادة",
   vulnerabilities: "ثغرات معروفة", checked_components: "مكوّنات فُحصت", not_checkable: "غير قابلة للفحص",
