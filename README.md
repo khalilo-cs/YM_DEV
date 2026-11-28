@@ -26,6 +26,8 @@ For a local Python or JavaScript/TypeScript project, YEMENDEV AI can:
 Clients: CLI, HTTP API, an Arabic/English web UI (`/app`) and a Linux desktop app (`apps/desktop`, Tauri).
 A resilience benchmark (24 scenarios) and an A-E comparison are in [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md).
 
+**دليل التشغيل والتقنيات بالعربية:** [docs/GUIDE_AR.md](docs/GUIDE_AR.md) ([PDF](docs/YEMENDEV_AI_Guide_AR.pdf)) — how to install and run it, every language, technology, library and standard used, and what is not done yet.
+
 ## Quick start
 
 ```bash
