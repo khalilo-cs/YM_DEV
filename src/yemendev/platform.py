@@ -626,6 +626,23 @@ class Platform:
                         "created_at": iso_from_mtime(d / "manifest.json")})
         return out
 
+    def prune(self, actor: Actor, older_than_days: int = 30, keep_backups: int = 5, checkpoints: bool = False,
+              apply: bool = False) -> dict[str, Any]:
+        """Retention (continuity/retention.py): a dry run unless ``apply``; never touches the database or keys."""
+        from yemendev.continuity import retention
+
+        self.guard.require(actor, Action.MAINTENANCE, "storage")
+        if older_than_days < 1 or keep_backups < 1:
+            raise InvalidInputError("older_than_days and keep_backups must be at least 1")
+        items = retention.plan(self, older_than_days, keep_backups, checkpoints)
+        freed = retention.apply(items) if apply else 0
+        if apply:
+            self.audit.record(actor=actor.ref, action="maintenance.prune", target="storage", outcome="ok",
+                              details={"removed": [f"{i.kind}:{Path(i.path).name}" for i in items][:200],
+                                       "freed_bytes": freed})
+        return retention.PruneReport(applied=apply, items=items, freed_bytes=freed, policy={
+            "older_than_days": older_than_days, "keep_backups": keep_backups, "checkpoints": checkpoints}).model_dump()
+
     @property
     def schedules(self) -> Any:
         from yemendev.orion.schedules import Schedules

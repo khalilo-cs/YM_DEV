@@ -195,6 +195,25 @@ def cmd_schedule(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_maintenance(args: argparse.Namespace) -> int:
+    p = _platform(args)
+    days = max(1, round(parse_interval_days(args.older_than)))
+    rep = p.prune(_actor(p, args), older_than_days=days, keep_backups=args.keep_backups,
+                  checkpoints=args.checkpoints, apply=args.apply)
+    for it in rep["items"]:
+        print(f"{'removed' if rep['applied'] else 'would remove'}  {it['kind']:16s} {it['bytes']:>12d}  {it['path']}")
+    print(f"{len(rep['items'])} item(s); {'freed' if rep['applied'] else 'would free'} "
+          f"{sum(i['bytes'] for i in rep['items'])} bytes" + ("" if rep["applied"] else " (dry run: add --apply)"))
+    return 0
+
+
+def parse_interval_days(text: str) -> float:
+    from yemendev.orion.schedules import parse_interval
+
+    t = text.strip().lower()
+    return int(t[:-1]) if t.endswith("d") and t[:-1].isdigit() else parse_interval(t) / 86400
+
+
 def cmd_readiness(args: argparse.Namespace) -> int:
     p = _platform(args)
     rep = p.recovery_readiness(_actor(p, args))
@@ -551,6 +570,14 @@ def build_parser() -> argparse.ArgumentParser:
                    help="accept a backup signed by a key this installation does not know (check the fingerprint)")
     s.set_defaults(fn=cmd_backup)
     sub.add_parser("readiness", help="recovery readiness checks").set_defaults(fn=cmd_readiness)
+    s = sub.add_parser("maintenance", help="data retention (admin)")
+    mcs = s.add_subparsers(dest="mcmd", required=True)
+    x = mcs.add_parser("prune", help="remove run residue, stale workspaces, old backups (dry run unless --apply)")
+    x.add_argument("--older-than", default="30d", help="age for backups/checkpoints, e.g. 30d (default)")
+    x.add_argument("--keep-backups", type=int, default=5, help="always keep this many newest backups (default 5)")
+    x.add_argument("--checkpoints", action="store_true", help="also prune checkpoints of tasks that ended long ago")
+    x.add_argument("--apply", action="store_true", help="actually delete (default: only list)")
+    s.set_defaults(fn=cmd_maintenance)
     s = sub.add_parser("schedule", help="recurring scans, repair runs, vulnerability checks, backups, readiness")
     scs = s.add_subparsers(dest="scmd", required=True)
     x = scs.add_parser("add", help="runs as you, with your rights, re-checked at every run")

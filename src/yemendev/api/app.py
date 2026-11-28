@@ -165,6 +165,13 @@ class GrantMember(BaseModel):
     role: Role
 
 
+class PruneRequest(BaseModel):
+    older_than_days: int = Field(default=30, ge=1, le=3650)
+    keep_backups: int = Field(default=5, ge=1, le=1000)
+    checkpoints: bool = False
+    apply: bool = False
+
+
 def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
                workers: Callable[[], dict[str, Any]] | None = None) -> FastAPI:
     """``workers`` reports the background workers running in this process (``yemendev serve``)."""
@@ -452,6 +459,10 @@ def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
     @app.get("/api/v1/system/vulnerabilities")
     def system_vulnerabilities(a: Who) -> dict[str, Any]:
         return dict(platform.platform_vulnerabilities(a).model_dump())
+
+    @app.post("/api/v1/maintenance/prune")
+    def maintenance_prune(body: PruneRequest, a: Who) -> dict[str, Any]:
+        return platform.prune(a, body.older_than_days, body.keep_backups, body.checkpoints, body.apply)
 
     @app.get("/api/v1/schedules")
     def schedules_list(a: Who) -> list[dict[str, Any]]:

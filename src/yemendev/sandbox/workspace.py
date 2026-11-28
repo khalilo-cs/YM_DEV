@@ -61,13 +61,15 @@ class ExecutionResult(BaseModel):
 # Used instead of ``preexec_fn``, which is unsafe in multi-threaded parents (API server).
 _LAUNCHER = (
     "import os,resource,sys\n"
-    "kind,_,m=sys.argv[1].rpartition(':');mem=int(m);cpu,fsz=(int(x) for x in sys.argv[2:4])\n"
+    "kind,_,m=sys.argv[1].rpartition(':');mem=int(m);cpu,fsz,nproc=(int(x) for x in sys.argv[2:5])\n"
     # address space by default; 'data' for V8/WebAssembly, which reserve far more address space than they use
     "resource.setrlimit(resource.RLIMIT_DATA if kind=='data' else resource.RLIMIT_AS,(mem,mem))\n"
     "resource.setrlimit(resource.RLIMIT_CPU,(cpu,cpu))\n"
     "resource.setrlimit(resource.RLIMIT_FSIZE,(fsz,fsz))\n"
     "resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n"
-    "uid,gid=int(sys.argv[4]),int(sys.argv[5])\n"
+    "uid,gid=int(sys.argv[5]),int(sys.argv[6])\n"
+    # processes per uid: only meaningful for the dedicated sandbox uid (it counts every process of that uid)
+    "if uid>=0 and nproc>0: resource.setrlimit(resource.RLIMIT_NPROC,(nproc,nproc))\n"
     "if uid>=0:\n"
     "    os.setgroups([]);os.setgid(gid);os.setuid(uid)\n"
     "    assert os.getuid()==uid and os.geteuid()==uid, 'privilege drop failed'\n"
@@ -76,8 +78,8 @@ _LAUNCHER = (
     "if sys.platform.startswith('linux'):\n"
     "    import ctypes\n"
     "    ctypes.CDLL(None).prctl(1,9,0,0,0)\n"
-    "    if os.getppid()!=int(sys.argv[6]): os._exit(70)\n"
-    "argv=sys.argv[8:]\n"
+    "    if os.getppid()!=int(sys.argv[7]): os._exit(70)\n"
+    "argv=sys.argv[9:]\n"
     "os.execvp(argv[0],argv)\n"
 )
 
@@ -388,7 +390,8 @@ class Workspace:
         launcher = [
             sys.executable, "-I", "-c", _LAUNCHER,
             f"{'data' if memory_limit == 'data' else 'as'}:{s.max_memory_mb * 1024 * 1024}",
-            str(int(timeout) + 5), str(s.max_file_size_mb * 1024 * 1024), str(uid), str(gid), str(os.getpid()), "--",
+            str(int(timeout) + 5), str(s.max_file_size_mb * 1024 * 1024), str(s.max_processes), str(uid), str(gid),
+            str(os.getpid()), "--",
         ]
         full = [*(_unshare_prefix(self.identity is not None) if isolate else []), *launcher, *argv]
         env = {
@@ -405,6 +408,7 @@ class Workspace:
             ("data_mb" if memory_limit == "data" else "address_space_mb"): s.max_memory_mb,
             "cpu_seconds": int(timeout) + 5,
             "file_size_mb": s.max_file_size_mb,
+            "processes": s.max_processes if self.identity is not None else "not limited (no dedicated sandbox uid)",
             "wall_timeout_seconds": timeout,
         }
 

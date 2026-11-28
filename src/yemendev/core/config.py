@@ -20,6 +20,9 @@ class SandboxSettings(BaseModel):
     timeout_seconds: float = Field(default=120.0, gt=0, le=3600)
     max_memory_mb: int = Field(default=2048, ge=64)
     max_file_size_mb: int = Field(default=256, ge=1)
+    # Process backend, with a dedicated sandbox uid: at most this many processes for that uid (RLIMIT_NPROC; it
+    # is per uid, so concurrent runs share it). The docker backend uses docker_pids_limit per container.
+    max_processes: int = Field(default=512, ge=16, le=65536)
     max_output_bytes: int = Field(default=200_000, ge=1024)
     # "required": refuse to run if network isolation cannot be applied.
     # "best_effort": apply when possible and record whether it was applied.

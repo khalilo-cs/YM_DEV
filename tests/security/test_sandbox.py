@@ -76,6 +76,22 @@ def test_memory_limit_enforced(tmp_path, settings):
     assert r.returncode != 0 and "MemoryError" in r.stderr
 
 
+def test_process_count_is_limited(tmp_path):
+    """Section 13 requires a process limit; the process backend had none (only containers had --pids-limit)."""
+    s = SandboxSettings(backend="process", timeout_seconds=30, max_processes=24)
+    code = ("import subprocess, sys\nok = 0\nprocs = []\n"
+            "for _ in range(64):\n"
+            "    try:\n        procs.append(subprocess.Popen(['sleep', '5'])); ok += 1\n"
+            "    except OSError:\n        break\n"
+            "print('spawned', ok)\nfor p in procs: p.kill()\n")
+    with Workspace(make_passing_project(tmp_path / "p"), s) as ws:
+        if ws.identity is None:
+            pytest.skip("needs a dedicated sandbox uid (platform running as root)")
+        r = ws.run([sys.executable, "-c", code])
+    spawned = int(r.stdout.split("spawned", 1)[1].split()[0])
+    assert spawned < 24 and r.limits["processes"] == 24, (spawned, r.stderr[-300:])
+
+
 def test_output_is_capped(tmp_path):
     s = SandboxSettings(backend="process", timeout_seconds=20, max_output_bytes=2048)
     with Workspace(make_passing_project(tmp_path / "p"), s) as ws:

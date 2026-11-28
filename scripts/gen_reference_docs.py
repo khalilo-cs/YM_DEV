@@ -69,9 +69,11 @@ def database_schema() -> str:
             out += ["", "Indexes: " + ", ".join(f"`{i}`" for i in sorted(idx[t]))]
         out.append("")
     out += ["## Retention", "",
-            "No automatic deletion is implemented. Audit, evidence and agent-run rows are append-only by design;",
-            "deleting a project cascades to its scans, memory, tasks and memberships (foreign keys).",
-            "A retention policy for long-running installations is **not implemented** (see FEATURE_STATUS).", ""]
+            "Database rows are never deleted automatically: audit, evidence and agent-run rows are append-only by",
+            "design; deleting a project cascades to its scans, memory, tasks and memberships (foreign keys).",
+            "Files outside the database (interrupted-run residue, stale workspaces, old backup archives, optionally",
+            "old checkpoints) are pruned by `yemendev maintenance prune` - see [DATA_LIFECYCLE.md](DATA_LIFECYCLE.md).",
+            ""]
     return "\n".join(out)
 
 

@@ -31,6 +31,7 @@ This specifies what the code does today. Planned behaviour is in [ROADMAP.md](RO
 | Sandbox wall clock | 120 s | `YEMENDEV_SANDBOX_TIMEOUT` |
 | Sandbox memory | 2048 MB | `SandboxSettings.max_memory_mb` |
 | Container PIDs / CPUs / tmpfs | 256 / 2.0 / 256 MB | `docker_pids_limit`, `docker_cpus`, `docker_tmpfs_mb` |
+| Process-backend processes (sandbox uid) | 512 | `SandboxSettings.max_processes` (RLIMIT_NPROC; shared by concurrent runs) |
 | Captured output | 200 KB per stream | `max_output_bytes` |
 | API request body | 5 MB (incl. chunked) | `api/app.py` |
 | API rate | 600/min, burst 120 per credential; 30 failed logins/min per client | env vars |

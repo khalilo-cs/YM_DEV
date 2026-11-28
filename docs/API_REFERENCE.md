@@ -11,7 +11,7 @@ Authorization is per action and, for project resources, per project membership (
 `invalid_input` (413/422), `rate_limited` (429, with `Retry-After`), `unavailable` (503),
 `internal` (500, no internals exposed).
 
-Routes: **73**.
+Routes: **74**.
 
 | Method | Path | Operation | Request body | Query parameters |
 |---|---|---|---|---|
@@ -33,6 +33,7 @@ Routes: **73**.
 | GET | `/api/v1/integrity/verify` | Integrity Verify | - | - |
 | GET | `/api/v1/keys/self` | Own Key | - | - |
 | POST | `/api/v1/keys/trusted` | Trust Key | `TrustKey` | - |
+| POST | `/api/v1/maintenance/prune` | Maintenance Prune | `PruneRequest` | - |
 | GET | `/api/v1/metrics` | Metrics | - | - |
 | GET | `/api/v1/models` | Models | - | - |
 | POST | `/api/v1/passports/verify` | Passport Verify | object | - |
@@ -120,6 +121,15 @@ Routes: **73**.
 |---|---|---|
 | `skill_id` | string or null |  |
 | `spec` | `SkillSpec` | yes |
+
+### `PruneRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `apply` | boolean |  |
+| `checkpoints` | boolean |  |
+| `keep_backups` | integer |  |
+| `older_than_days` | integer |  |
 
 ### `QueueOptions`
 

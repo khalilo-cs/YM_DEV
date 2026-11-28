@@ -244,7 +244,7 @@ PYTHONDONTWRITEBYTECODE=1 python benchmarks/mutation_check.py   # هل يكشف 
 - **Docker** (حاويات بلا شبكة، للقراءة فقط، بلا صلاحيات، مستخدم 65534، حدود cgroup)، وصورة مبنية من
   `python:3.13-slim` دون شبكة أثناء البناء.
 - **عزل العمليات**: `unshare --net` (مساحة شبكة منفصلة)، وخفض المستخدم إلى 65534، وحدود `setrlimit`
-  (الذاكرة: `RLIMIT_AS` لبايثون و`RLIMIT_DATA` لـ Node، والمعالج، وحجم الملفات)، و`PR_SET_PDEATHSIG`.
+  (الذاكرة: `RLIMIT_AS` لبايثون و`RLIMIT_DATA` لـ Node، والمعالج، وحجم الملفات، وعدد العمليات `RLIMIT_NPROC`)، و`PR_SET_PDEATHSIG`.
 - **Node.js 22** بمشغّله المدمج `node:test` (تشغيل TypeScript مباشرة).
 
 ### 7.5 أدوات التطوير والجودة

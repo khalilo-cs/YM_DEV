@@ -39,6 +39,7 @@ class Action(StrEnum):
     TRUST_KEY = "keys.trust"
     IMPORT_ADVISORIES = "advisories.import"  # replaces the vulnerability database everyone relies on
     MANAGE_BACKUPS = "backups.manage"  # a backup contains the audit and signing keys
+    MAINTENANCE = "system.maintenance"  # deletes files (retention); admin only
 
 
 class Sensitivity(StrEnum):
@@ -80,6 +81,7 @@ POLICY: dict[Action, Rule] = {
     Action.TRUST_KEY: Rule(min_role=Role.ADMIN, sensitivity=Sensitivity.LOW, agents_allowed=False),
     Action.IMPORT_ADVISORIES: Rule(min_role=Role.ADMIN, sensitivity=Sensitivity.LOW, agents_allowed=False),
     Action.MANAGE_BACKUPS: Rule(min_role=Role.ADMIN, sensitivity=Sensitivity.LOW, agents_allowed=False),
+    Action.MAINTENANCE: Rule(min_role=Role.ADMIN, sensitivity=Sensitivity.LOW, agents_allowed=False),
 }
 
 
