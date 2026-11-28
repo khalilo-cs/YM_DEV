@@ -48,10 +48,15 @@ AGENTS: dict[str, AgentSpec] = {a.name: a for a in [
               "the baseline.", allowed_actions=frozenset({Action.READ, Action.RUN_SANDBOXED})),
     AgentSpec(name="learning", responsibility="Record verified experiences and propose candidate skills (never "
               "activates them).", allowed_actions=frozenset({Action.READ, Action.WRITE_MEMORY, Action.PROPOSE_SKILL})),
+    AgentSpec(name="architect", responsibility="Describe the project's components, their dependencies and levels, "
+              "boundary violations, entry points and technical requirements (from the scan and manifests only).",
+              allowed_actions=frozenset({Action.READ})),
+    AgentSpec(name="research", responsibility="Track research hypotheses and relate them to the benchmark runs that "
+              "were actually performed; never marks a hypothesis proven.", allowed_actions=frozenset({Action.READ})),
 ]}
 
 # Actions no agent may ever hold: decisions reserved for humans or administrators.
 HUMAN_ONLY = frozenset({Action.DECIDE_APPROVAL, Action.REGISTER_PROJECT, Action.ISSUE_TOKEN, Action.MANAGE_MEMBERS,
                         Action.ACTIVATE_SKILL, Action.CREATE_TASK, Action.CANCEL_TASK, Action.BUILD_SANDBOX_IMAGE,
                         Action.READ_AUDIT, Action.SYNC_EXPORT, Action.SYNC_IMPORT, Action.RESOLVE_SYNC_CONFLICT,
-                        Action.TRUST_KEY})
+                        Action.TRUST_KEY, Action.IMPORT_ADVISORIES, Action.MANAGE_BACKUPS, Action.MAINTENANCE})

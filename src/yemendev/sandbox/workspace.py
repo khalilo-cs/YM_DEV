@@ -38,7 +38,7 @@ from pydantic import BaseModel
 from yemendev.core.config import SandboxSettings
 from yemendev.core.contracts import ExecutionFailedError, InvalidInputError, UnavailableError, sha256_bytes
 from yemendev.sandbox.docker_backend import DockerAvailability, docker_availability, run_in_container
-from yemendev.twin.scanner import SENSITIVE_NAMES, SKIP_DIRS
+from yemendev.twin.scanner import SENSITIVE_NAMES, is_generated_dir
 
 
 class ExecutionResult(BaseModel):
@@ -159,7 +159,7 @@ def _ignore(src: str, names: list[str]) -> set[str]:
     out = set()
     for n in names:
         p = Path(src) / n
-        if n in SKIP_DIRS or n.endswith(".egg-info") or p.is_symlink() or SENSITIVE_NAMES.search(n):
+        if p.is_symlink() or SENSITIVE_NAMES.search(n) or (p.is_dir() and is_generated_dir(p)):
             out.add(n)
     return out
 

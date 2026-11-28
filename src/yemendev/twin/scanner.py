@@ -37,6 +37,19 @@ SKIP_DIRS = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "node_modules", "__pycache__", ".tox", ".nox",
     ".mypy_cache", ".pytest_cache", ".ruff_cache", "build", "dist", ".eggs", ".idea", ".vscode", ".yemendev",
 }
+# Directories that are environments or caches whatever their name (regression: `.venv311` and Cargo's `target/`
+# were scanned and copied into every sandbox workspace): a virtualenv has `pyvenv.cfg`, and tools that create
+# caches or build output mark them with `CACHEDIR.TAG` (https://bford.info/cachedir/).
+DIR_MARKERS = ("pyvenv.cfg", "CACHEDIR.TAG")
+
+
+def is_generated_dir(path: Path) -> bool:
+    name = path.name
+    if name in SKIP_DIRS or name.endswith(".egg-info"):
+        return True
+    return any((path / m).is_file() for m in DIR_MARKERS)
+
+
 LANGUAGES = {
     ".py": "python", ".pyi": "python", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript",
     ".ts": "typescript", ".tsx": "typescript", ".mts": "typescript", ".cts": "typescript", ".jsx": "javascript",
@@ -95,7 +108,7 @@ class ProjectScanner:
             keep = []
             for name in sorted(dirnames):
                 p = d / name
-                if name in SKIP_DIRS or name.endswith(".egg-info"):
+                if is_generated_dir(p):
                     continue
                 if p.is_symlink():
                     skipped.append(f"{p.relative_to(root)} (symlinked directory)")

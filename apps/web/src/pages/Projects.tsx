@@ -21,7 +21,7 @@ export function ProjectList() {
   );
 }
 
-const TABS = ["overview", "graph", "risks", "immune", "vulns", "sbom", "memory", "history", "checkpoints", "debt", "whatif", "members"] as const;
+const TABS = ["overview", "architecture", "graph", "risks", "immune", "vulns", "sbom", "memory", "history", "checkpoints", "debt", "whatif", "members"] as const;
 type Tab = (typeof TABS)[number];
 
 export function ProjectDetail({ id }: { id: string }) {
@@ -41,6 +41,7 @@ export function ProjectDetail({ id }: { id: string }) {
       {tab === "debt" && <Debt id={id} />}
       {tab === "whatif" && <WhatIf id={id} />}
       {tab === "members" && <Members id={id} />}
+      {tab === "architecture" && <Architecture id={id} />}
       {tab === "vulns" && <Vulns id={id} />}
       {tab === "sbom" && <Sbom id={id} />}
       {tab === "memory" && <Memory id={id} />}
@@ -322,5 +323,59 @@ function Checkpoints({ id }: { id: string }) {
           ))}</tbody></table>
       )}</Async>
     </div>
+  );
+}
+
+type Arch = {
+  components: { name: string; language: string; modules: number; is_test: boolean; depends_on: string[]; used_by: string[]; external_imports: string[]; level: number }[];
+  component_edges: { source: string; target: string; imports: number }[]; component_cycles: string[][];
+  boundary_violations: { rule: string; source: string; target: string; detail: string }[];
+  entry_points: { kind: string; name: string; target: string }[];
+  requirements: { languages: Record<string, number>; test_framework: string | null; python_requires: string | null; node_engines: Record<string, string> | null;
+    declared_dependencies: Record<string, number>; recorded: { category: string; subject: string; key: string; value: unknown; status: string }[] };
+  limitations: string[];
+};
+
+function Architecture({ id }: { id: string }) {
+  const { t, fmtNum } = useI18n();
+  const q = useApi<Arch>(`/projects/${id}/architecture`);
+  return (
+    <Async q={q}>{(a) => (
+      <div data-testid="architecture">
+        <h3>{t("components")}</h3>
+        <table><thead><tr><th>{t("component")}</th><th>{t("lang_col")}</th><th>{t("modules")}</th><th>{t("level")}</th><th>{t("depends_on_comp")}</th><th>{t("used_by")}</th><th>{t("external")}</th></tr></thead>
+          <tbody>{a.components.map((c) => (
+            <tr key={c.name}><td><Code>{c.name}</Code>{c.is_test && <> <Badge v={t("test")} /></>}</td><td>{c.language}</td><td>{fmtNum(c.modules)}</td><td>{fmtNum(c.level)}</td>
+              <td>{c.depends_on.map((d) => <Code key={d}>{d} </Code>)}</td><td>{c.used_by.map((d) => <Code key={d}>{d} </Code>)}</td>
+              <td className="small">{c.external_imports.slice(0, 8).join(", ")}{c.external_imports.length > 8 && " …"}</td></tr>
+          ))}</tbody></table>
+        <div className="grid2">
+          <div className="card">
+            <h3>{t("boundary_violations")}</h3>
+            {a.boundary_violations.length === 0 ? <p className="ok">{t("no_violations")}</p> : (
+              <ul className="plain-list">{a.boundary_violations.map((v, i) => <li key={i}><Badge v={v.rule} tone="warn" /> <Code>{v.source}</Code> → <Code>{v.target}</Code><div className="muted small"><bdi>{v.detail}</bdi></div></li>)}</ul>
+            )}
+            <h3>{t("entry_points")}</h3>
+            {a.entry_points.length === 0 ? <p className="empty">{t("empty")}</p> : (
+              <ul className="plain-list">{a.entry_points.map((e, i) => <li key={i}><Badge v={e.kind} /> <Code>{e.name}</Code> <span className="muted small"><Code>{e.target}</Code></span></li>)}</ul>
+            )}
+          </div>
+          <div className="card">
+            <h3>{t("technical_requirements")}</h3>
+            <table><tbody>
+              <tr><td>{t("test_framework")}</td><td><Code>{a.requirements.test_framework ?? "—"}</Code></td></tr>
+              <tr><td>Python</td><td><Code>{a.requirements.python_requires ?? "—"}</Code></td></tr>
+              <tr><td>Node.js</td><td><Code>{a.requirements.node_engines ? Object.entries(a.requirements.node_engines).map(([k, v]) => `${k} ${v}`).join(", ") : "—"}</Code></td></tr>
+              <tr><td>{t("declared_dependencies")}</td><td>{Object.entries(a.requirements.declared_dependencies).map(([k, v]) => <Code key={k}>{k}={v} </Code>)}</td></tr>
+            </tbody></table>
+            <h3>{t("recorded_requirements")}</h3>
+            {a.requirements.recorded.length === 0 ? <p className="empty">{t("no_recorded_requirements")}</p> : (
+              <ul className="plain-list">{a.requirements.recorded.map((r, i) => <li key={i}><Badge v={r.category} /> <Code>{r.subject}/{r.key}</Code> <Badge v={r.status} /><div className="small"><Code>{JSON.stringify(r.value).slice(0, 160)}</Code></div></li>)}</ul>
+            )}
+          </div>
+        </div>
+        <ul className="muted small">{a.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
+      </div>
+    )}</Async>
   );
 }

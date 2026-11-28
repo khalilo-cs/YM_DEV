@@ -626,6 +626,30 @@ class Platform:
                         "created_at": iso_from_mtime(d / "manifest.json")})
         return out
 
+    def architecture(self, actor: Actor, project_id: str) -> dict[str, Any]:
+        """The architect agent's report on the latest scan (recorded as an agent run)."""
+        from yemendev.agents.architect_agent import analyse
+
+        self.require_read(actor, project_id)
+        _, snap = self.latest_scan(project_id)
+        memory = [r.model_dump(mode="json") for r in self.memory.query(project_id, limit=200)
+                  if r.category.value in ("requirement", "constraint", "technical_decision")]
+        rep = self.agents.run("architect", "analyse_architecture", (Action.READ,),
+                              lambda: analyse(snap, self.project_root(project_id), memory),
+                              project_id=project_id, inputs={"tree_hash": snap.tree_hash})
+        return dict(rep.model_dump())
+
+    def research_hypotheses(self, actor: Actor) -> list[dict[str, Any]]:
+        """The research agent's view: each hypothesis against the benchmark reports that exist."""
+        from yemendev.agents.research_agent import evaluate
+        from yemendev.benchmarks.results import list_reports, load_report
+
+        self.guard.require(actor, Action.READ, "research")
+        reports = [load_report(self.settings, r["source"], r["name"]) for r in list_reports(self.settings)
+                   if r.get("readable")]
+        return list(self.agents.run("research", "evaluate_hypotheses", (Action.READ,), lambda: evaluate(reports),
+                                    inputs={"reports": len(reports)}))
+
     def prune(self, actor: Actor, older_than_days: int = 30, keep_backups: int = 5, checkpoints: bool = False,
               apply: bool = False) -> dict[str, Any]:
         """Retention (continuity/retention.py): a dry run unless ``apply``; never touches the database or keys."""

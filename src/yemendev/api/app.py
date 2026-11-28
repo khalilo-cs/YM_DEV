@@ -518,6 +518,14 @@ def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
         platform.schedules.delete(a, schedule_id)
         return Response(status_code=204)
 
+    @app.get("/api/v1/research/hypotheses")
+    def research_hypotheses(a: Who) -> list[dict[str, Any]]:
+        return platform.research_hypotheses(a)
+
+    @app.get("/api/v1/projects/{project_id}/architecture")
+    def architecture(project_id: str, a: Who) -> dict[str, Any]:
+        return platform.architecture(a, project_id)
+
     @app.get("/api/v1/research/benchmarks")
     def research_benchmarks(a: Who) -> list[dict[str, Any]]:
         return platform.benchmark_reports(a)

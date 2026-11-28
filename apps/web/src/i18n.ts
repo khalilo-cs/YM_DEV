@@ -1,5 +1,13 @@
 // All UI strings live here. `ar` must provide every key of `en` (enforced by the type).
 const en = {
+  // stage 27
+  architecture: "Architecture", component: "Component", lang_col: "Language", level: "Level", depends_on_comp: "Depends on", used_by: "Used by",
+  external: "External imports", boundary_violations: "Boundary violations", no_violations: "No cycles between components and no production code importing tests.",
+  entry_points: "Entry points", technical_requirements: "Technical requirements", test_framework: "Test framework",
+  declared_dependencies: "Declared dependencies", recorded_requirements: "Recorded requirements and constraints",
+  no_recorded_requirements: "None recorded in project memory yet.", hypotheses: "Research hypotheses",
+  hypotheses_note: "The research agent checks each hypothesis only against benchmark runs that exist. The strongest verdict is 'consistent' on synthetic fixtures; nothing is marked proven.",
+  experiments: "Experiments (benchmark runs)", measured_by: "Measured by", agrees: "agrees", disagrees: "disagrees",
   // stage 26
   actor: "Actor", agents_allowed: "Agents allowed", applies_when: "Applies when", calls: "Calls", compatibility: "Compatibility",
   confidence_title: "Diagnoses: confidence and uncertainty", confidence_note: "Hypotheses are rule-based and never proven; confidence is a prior, not a probability that the cause is right.",
@@ -96,6 +104,14 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
+  // stage 27
+  architecture: "البنية", component: "المكوّن", lang_col: "اللغة", level: "المستوى", depends_on_comp: "يعتمد على", used_by: "تستخدمه",
+  external: "استيرادات خارجية", boundary_violations: "مخالفات الحدود", no_violations: "لا حلقات بين المكوّنات ولا كود إنتاجي يستورد الاختبارات.",
+  entry_points: "نقاط الدخول", technical_requirements: "المتطلبات التقنية", test_framework: "إطار الاختبار",
+  declared_dependencies: "الاعتماديات المعلنة", recorded_requirements: "المتطلبات والقيود المسجّلة",
+  no_recorded_requirements: "لم يُسجَّل شيء في ذاكرة المشروع بعد.", hypotheses: "الفرضيات البحثية",
+  hypotheses_note: "يفحص وكيل البحث كل فرضية فقط مقابل تشغيلات المقياس الموجودة فعلًا. أقوى حكم هو «متّسق» على بيانات اصطناعية؛ ولا شيء يُعلَّم كمُثبَت.",
+  experiments: "التجارب (تشغيلات المقياس)", measured_by: "يُقاس بـ", agrees: "يتفق", disagrees: "يخالف",
   // stage 26
   actor: "المنفِّذ", agents_allowed: "مسموح للوكلاء", applies_when: "يُطبَّق عندما", calls: "الاستدعاءات", compatibility: "التوافق",
   confidence_title: "التشخيصات: الثقة وعدم اليقين", confidence_note: "الفرضيات مبنية على قواعد ولا تُعدّ مثبتة أبدًا؛ الثقة تقدير مبدئي وليست احتمال صحة السبب.",

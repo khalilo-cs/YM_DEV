@@ -85,7 +85,7 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   // 3b. every other project tab renders real data without an error box
   const tabs = { "المخاطر": `/projects/${pid}/risks`, "فحص المناعة": `/projects/${pid}/immune`, "دَين الاستمرارية": `/projects/${pid}/continuity-debt`, "الأعضاء": `/projects/${pid}/members`,
     "الثغرات": `/projects/${pid}/vulnerabilities`, "قائمة المكوّنات": `/projects/${pid}/sbom`, "سجلات الذاكرة": `/projects/${pid}/memory?limit=500`,
-    "السجل": `/tasks?project_id=${pid}`, "نقاط الاستعادة": `/projects/${pid}/checkpoints` };
+    "السجل": `/tasks?project_id=${pid}`, "نقاط الاستعادة": `/projects/${pid}/checkpoints`, "البنية": `/projects/${pid}/architecture` };
   for (const [label, path] of Object.entries(tabs)) {
     await page.click(`button[role=tab]:has-text('${label}')`);
     await page.waitForFunction(() => !document.querySelector("main [role=status]"));
@@ -112,6 +112,11 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   check((await page.locator("main .stat").first().locator(".stat-v").textContent()) === nf.format(vul.checked) && (await page.textContent("main")).includes(vul.database.note),
     `vulnerability tab: ${vul.checked} checked, database state shown honestly ("${vul.database.note}")`);
   await page.screenshot({ path: shots + "/05e-vulns-ar.png", fullPage: true });
+  const arch = await api(aliceTok, `/projects/${pid}/architecture`);
+  await page.click("button[role=tab]:has-text('البنية')");
+  await page.waitForSelector("main [data-testid=architecture] table tbody tr");
+  check(await page.locator("main [data-testid=architecture] table").first().locator("tbody tr").count() === arch.components.length && arch.components.length > 0,
+    `architecture tab: ${arch.components.length} component(s) = architect agent (${arch.components.map((c) => c.name).join(",")})`);
   await page.click("button[role=tab]:has-text('ماذا لو')");
   await page.waitForSelector("main select");
   await page.selectOption("main select", graph.nodes[0]);
@@ -146,6 +151,9 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
     const arms = Object.keys(cmpRow.summary);
     const card = page.locator("main [data-testid=report]");
     check((await card.locator("table").first().locator("tbody tr").count()) === arms.length, `comparison shows ${arms.length} arms = report (${arms.join(",")})`);
+    const hyps = await api(aliceTok, "/research/hypotheses");
+    check(await page.locator("main [data-testid=hypotheses] tbody tr").count() === hyps.length && hyps.some((h) => h.status === "not evaluated") && !hyps.some((h) => /proven/.test(h.status)),
+      `research hypotheses: ${hyps.length} = research agent; ${hyps.filter((h) => h.status.startsWith("consistent")).length} consistent, ${hyps.filter((h) => h.status === "not evaluated").length} not evaluated, none "proven"`);
     check(!cmpRow.not_run || !cmpRow.not_run.B || (await card.textContent()).includes("لم يُشغَّل"), "arm B shown as not run, with no numbers");
     await page.screenshot({ path: shots + "/05f-research-compare-ar.png", fullPage: true });
   } else check(false, "a published comparison report exists");

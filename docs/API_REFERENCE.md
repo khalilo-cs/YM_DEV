@@ -11,7 +11,7 @@ Authorization is per action and, for project resources, per project membership (
 `invalid_input` (413/422), `rate_limited` (429, with `Retry-After`), `unavailable` (503),
 `internal` (500, no internals exposed).
 
-Routes: **79**.
+Routes: **81**.
 
 | Method | Path | Operation | Request body | Query parameters |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ Routes: **79**.
 | GET | `/api/v1/projects` | Projects | - | - |
 | POST | `/api/v1/projects` | Register | `RegisterProject` | - |
 | GET | `/api/v1/projects/{project_id}` | Project | - | - |
+| GET | `/api/v1/projects/{project_id}/architecture` | Architecture | - | - |
 | GET | `/api/v1/projects/{project_id}/checkpoints` | Checkpoints | - | - |
 | GET | `/api/v1/projects/{project_id}/continuity-debt` | Continuity Debt | - | - |
 | POST | `/api/v1/projects/{project_id}/counterfactual` | Counterfactual | `Scenario` | - |
@@ -67,6 +68,7 @@ Routes: **79**.
 | GET | `/api/v1/queue` | Queue | - | `limit` |
 | GET | `/api/v1/research/benchmarks` | Research Benchmarks | - | - |
 | GET | `/api/v1/research/benchmarks/{source}/{name}` | Research Benchmark | - | - |
+| GET | `/api/v1/research/hypotheses` | Research Hypotheses | - | - |
 | GET | `/api/v1/risks` | Risks View | - | `limit` |
 | GET | `/api/v1/schedules` | Schedules List | - | - |
 | POST | `/api/v1/schedules` | Schedules Create | `ScheduleCreate` | - |

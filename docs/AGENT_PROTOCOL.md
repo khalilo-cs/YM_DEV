@@ -14,9 +14,13 @@ Implements directive section 11. Code: `src/yemendev/agents/`.
 | recovery | apply an approved plan with a checkpoint; restore on failure | read, project.apply_patch, project.rollback_own_change |
 | verification | re-run tests independently in a fresh sandbox | read, sandbox.run |
 | learning | record experiences, propose (never activate) skills | read, memory.write, skill.propose |
+| architect | components, their dependencies and levels, boundary violations (component cycles, production code importing tests), entry points, technical requirements - from the scan and manifests only | read |
+| research | relate the research hypotheses to the benchmark runs that exist; strongest verdict "consistent (synthetic fixtures only)", never "proven" | read |
 
 No agent may hold: approval decisions, project registration, token issuance, membership management,
-skill activation, task creation/cancellation, image builds, audit reading (`HUMAN_ONLY`).
+skill activation, task creation/cancellation, image builds, audit reading, advisory imports, backups and
+maintenance (`HUMAN_ONLY`). The directive's "Testing agent ... creates tests" is limited to running them: no agent
+writes test code.
 
 ## Invocation contract
 

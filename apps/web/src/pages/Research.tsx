@@ -36,6 +36,7 @@ export function Research() {
           ))}</tbody></table>
       )}</Async>
       {sel && <ReportView key={sel.source + sel.name} row={sel} />}
+      <Hypotheses />
       <p className="muted">{t("research_hypotheses")}</p>
     </section>
   );
@@ -102,6 +103,31 @@ function Resilience({ r }: { r: Report }) {
           <tr key={x.scenario}><td><Code>{x.scenario}</Code></td><td>{x.category}</td><td>{x.expected_status}</td><td>{x.actual_status}</td>
             <td><Badge v={x.correct ? t("ok") : t("wrong")} tone={x.correct ? "good" : "bad"} />{x.integrity_notes.length > 0 && <span className="muted"> <bdi>{x.integrity_notes.join("; ")}</bdi></span>}</td></tr>
         ))}</tbody></table>
+    </>
+  );
+}
+
+type Hyp = { id: string; concept: string; statement: string; measured_by: string; status: string;
+  observations: { source: string; name: string; agrees: boolean; observation: string; commit: string; dirty: boolean | null; backend: string | null; seed: number | null }[] };
+
+function Hypotheses() {
+  const { t } = useI18n();
+  const q = useApi<Hyp[]>("/research/hypotheses");
+  const tone = (s: string) => (s.startsWith("consistent") ? "good" : s === "contradicted" ? "bad" : "warn") as "good" | "bad" | "warn";
+  return (
+    <>
+      <h2>{t("hypotheses")}</h2>
+      <p className="muted small">{t("hypotheses_note")}</p>
+      <Async q={q}>{(d) => (
+        <table data-testid="hypotheses"><thead><tr><th>{t("hypothesis")}</th><th>{t("status")}</th><th>{t("experiments")}</th></tr></thead>
+          <tbody>{d.map((h) => (
+            <tr key={h.id}><td><strong>{h.id}</strong> · <bdi>{h.concept}</bdi><div className="small"><bdi>{h.statement}</bdi></div><div className="muted small">{t("measured_by")}: <bdi>{h.measured_by}</bdi></div></td>
+              <td><Badge v={h.status} tone={tone(h.status)} /></td>
+              <td className="small">{h.observations.length === 0 ? "—" : h.observations.map((o) => (
+                <div key={o.source + o.name}><Badge v={o.agrees ? t("agrees") : t("disagrees")} tone={o.agrees ? "good" : "bad"} /> <Code>{o.name}</Code>
+                  <span className="muted"> · {o.backend ?? ""} · <Code>{o.commit}</Code>{o.dirty ? " ⚠" : ""}</span><div><bdi>{o.observation}</bdi></div></div>))}</td></tr>
+          ))}</tbody></table>
+      )}</Async>
     </>
   );
 }

@@ -162,3 +162,28 @@ def test_regression_fast_transitive_counts_match_bfs():
         g = DependencyGraph(nodes, edges)
         fast = g.transitive_dependent_counts()
         assert fast == {x: len(g.impacted_by(x)) for x in nodes}, f"trial {trial}"
+
+
+def test_environments_and_caches_are_skipped_whatever_their_name(proj):
+    """Regression (stage 27): `.venv311` and Cargo's `target/` were scanned - and copied into every sandbox
+    workspace - because only fixed names were skipped. Virtualenvs carry `pyvenv.cfg`; caches `CACHEDIR.TAG`."""
+    from yemendev.core.config import SandboxSettings
+    from yemendev.sandbox.workspace import Workspace
+
+    venv = proj / ".venv311"
+    (venv / "lib/site-packages/somepkg").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    (venv / "lib/site-packages/somepkg/__init__.py").write_text("x = 1\n")
+    target = proj / "native/target/release"
+    target.mkdir(parents=True)
+    (proj / "native/target/CACHEDIR.TAG").write_text("Signature: 8a477f597d28d172789f06886806bc55\n")
+    (target / "gen.py").write_text("y = 2\n")
+    keep = proj / "native/src"
+    keep.mkdir(parents=True)
+    (keep / "lib.py").write_text("z = 3\n")
+    paths = {f.path for f in ProjectScanner().scan(proj).files}
+    assert not any(p.startswith((".venv311/", "native/target/")) for p in paths)
+    assert "native/src/lib.py" in paths
+    with Workspace(proj, SandboxSettings(backend="process")) as ws:
+        assert not (ws.root / ".venv311").exists() and not (ws.root / "native/target").exists()
+        assert (ws.root / "native/src/lib.py").is_file()
