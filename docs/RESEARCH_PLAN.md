@@ -1,7 +1,9 @@
 # Research Plan
 
 None of the concepts below is claimed to be novel until a systematic literature and patent review
-has been done (directive section 6). That review is the first research task.
+has been done (directive section 6). That review is the first research task. A preliminary (non-systematic)
+review is in [LITERATURE_REVIEW.md](LITERATURE_REVIEW.md): close prior work exists for all seven concepts, so none
+can be called novel on current evidence.
 
 | Concept | Research question | Implementation status |
 |---|---|---|
