@@ -140,11 +140,24 @@ def main() -> int:
                 env = {**os.environ, "DISPLAY": ":97", **env_extra}
                 d = subprocess.Popen(["tauri-driver", "--port", "4444"], env=env, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL)
+                # ready = the WebDriver status endpoint says so (an open port alone was not enough: the first
+                # session request could be dropped while the driver was still starting)
                 for _ in range(40):
-                    if listening(4444):
-                        break
+                    try:
+                        if listening(4444) and (wd("GET", "/status") or {}).get("ready"):
+                            break
+                    except (urllib.error.URLError, OSError, ValueError):
+                        pass
                     time.sleep(0.25)
                 return d
+
+            def stop(d: subprocess.Popen[bytes]) -> None:
+                d.terminate()
+                try:
+                    d.wait(timeout=10)  # the next driver must not find this one still on the port
+                except subprocess.TimeoutExpired:
+                    d.kill()
+                    d.wait()
 
             # ---- 1. shell starts the platform; sign in; navigation guard; server stopped on exit -----------
             data = t / "data"
@@ -178,7 +191,7 @@ def main() -> int:
                   and all("not allowed by ACL" in a for a in answers),
                   f"the platform page cannot call any native command ({len(answers)} tried, all refused by the ACL)")
             s.close()
-            d.terminate()
+            stop(d)
             d.wait(timeout=10)
             check(s.wait(lambda: not listening(port), 20), "closing the app stopped the server it had started")
 
@@ -197,7 +210,7 @@ def main() -> int:
             s = Session()
             check(s.wait(lambda: s.url().startswith(f"http://127.0.0.1:{port2}/app/")), "a running platform is reused")
             s.close()
-            d.terminate()
+            stop(d)
             d.wait(timeout=10)
             time.sleep(3)
             check(listening(port2) and own.poll() is None, "a platform the shell did not start is left running")
@@ -214,7 +227,7 @@ def main() -> int:
             check(not (empty / "yemendev.sqlite3").exists(), "no database or token was created behind the user's back")
             s.shot(shots / "desktop-not-initialised-ar.png")
             s.close()
-            d.terminate()
+            stop(d)
             d.wait(timeout=10)
 
             # ---- 4. the platform stops unexpectedly: the window says so -----------------------------------

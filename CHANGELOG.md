@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-11-17 (unreleased)
 
 ### Added
+- Docs: preliminary literature and patent review (docs/LITERATURE_REVIEW.md), session report per directive section 24 (docs/SESSION_REPORT.md), benchmark re-run at stage 30 (24/24 on both backends). Fixed: desktop E2E could send its first WebDriver request before the driver was ready (A-27).
 - Stage 30: Language Server Protocol integration - a real language server (pylsp + pyflakes) on a sandboxed copy, the platform as a hardened LSP client (`yemendev project lsp`, `POST /api/v1/projects/{id}/static-analysis`, Architecture tab); interactive sandboxed processes (`Workspace.spawn`); optional extra `lsp` and `sandbox build-image --with-lsp`; ADR-0021 (technology stack decisions).
 - Stage 30: full-text search over project memory (SQLite FTS5, BM25, diacritic folding, highlighted snippets; `GET /api/v1/projects/{id}/memory/search`, Memory tab); migration 9 backfills the index.
 - Stage 29: resource tests with budgets (`tests/performance/`) and docs/PERFORMANCE.md with measured scan time, API latency, storage throughput and sandbox overhead.

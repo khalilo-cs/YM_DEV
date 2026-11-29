@@ -50,6 +50,8 @@ def main() -> int:
         _, alice = p.tokens.issue("alice", Role.ADMIN)
         _, bob = p.tokens.issue("bob", Role.ADMIN)
         root = make_renamed_api_project(t / "calc")
+        # an untested module with an unused import: a finding for the language server and a gap for test generation
+        (root / "calc/report.py").write_text("import os\n\n\ndef summary(xs):\n    return len(xs)\n")
         pid = p.register_project(p.tokens.authenticate(alice), "calc", str(root)).id  # type: ignore[arg-type]
         api = root / "calc/api.py"
         plan = {"id": "pln_ui_e2e", "description": "rename add_numbers -> add", "source": "human",

@@ -137,7 +137,9 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   const lsp = await api(aliceTok, `/projects/${pid}/static-analysis`, { method: "POST" });
   const lspRows = await page.locator("main [data-testid=lsp] table tbody tr").count();
   check((await page.textContent("main [data-testid=lsp-summary]")).includes(`${lsp.server} ${lsp.server_version}`)
-    && lspRows === Math.min(lsp.diagnostics.length, 500) && lsp.files_analysed > 0,
+    && lspRows === Math.min(lsp.diagnostics.length, 500) && lsp.files_analysed > 0
+    && lsp.diagnostics.some((d) => d.path === "calc/report.py" && d.message === "'os' imported but unused")
+    && (await page.textContent("main [data-testid=lsp] table")).includes("'os' imported but unused"),
     `language server (${lsp.server} ${lsp.server_version}, ${lsp.backend}): ${lsp.files_analysed} file(s), ${lsp.diagnostics.length} diagnostic(s) = API`);
   await page.click("button[role=tab]:has-text('ماذا لو')");
   await page.waitForSelector("main select");

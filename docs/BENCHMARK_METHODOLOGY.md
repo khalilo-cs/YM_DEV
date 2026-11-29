@@ -87,12 +87,15 @@ audited (A-19, fixed).
 
 ## 4. Results
 
-See [section 6](#6-results-history) for earlier runs. Stage 20 (seed 7, `--full`):
+See [section 6](#6-results-history) for earlier runs. Stage 20 and stage 30 (seed 7, `--full`; the stage-30 runs
+were made at a clean commit after the LSP and memory-search work):
 
 | Backend | Correct | Data-integrity violations | Recovery success | Mean time to recovery (s) | Tamper detection | Unauthorized blocked | CPU s | Commit | File |
 |---|---|---|---|---|---|---|---|---|---|
 | process | 24/24 | 0 | 1.0 | 1.77 | 2/2 | 5/5 | 41.0 | `3f8b2e9` | `benchmarks/results/run-stage20-process.json` |
 | docker | 24/24 | 0 | 1.0 | 2.74 | 2/2 | 5/5 | 13.8 | `3f8b2e9` | `benchmarks/results/run-stage20-docker.json` |
+| process | 24/24 | 0 | 1.0 | 1.91 | 2/2 | 5/5 | 46.1 | `4b79a72` | `benchmarks/results/run-stage30-process.json` |
+| docker | 24/24 | 0 | 1.0 | 3.27 | 2/2 | 5/5 | 15.6 | `4b79a72` | `benchmarks/results/run-stage30-docker.json` |
 
 Other §15 metrics (process run): data_loss_incidents = 0, regression_rate = 0.0, skill_transfer_success = True, knowledge_retention = 1.0, knowledge_staleness_detected = True, false_positive_rate = 0.0, false_negative_rate = 0.0, human_approval_frequency = 1.0.
 

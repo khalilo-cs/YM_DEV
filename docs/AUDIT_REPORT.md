@@ -12,7 +12,7 @@ probed with `curl`, performance measurement, `pip-audit`, a secret scan and lint
 | Critical | 2 (A-01, A-16) | 2 | 0 |
 | High | 3 (A-02, A-03, A-22) | 3 | 0 |
 | Medium | 12 | 12 (A-11 in stage 9) | 0 |
-| Low / design limits | 9 | 6, and A-14 partially (TLS still absent) | 2 documented (A-12, A-15) + A-14's TLS |
+| Low / design limits | 10 | 7, and A-14 partially (TLS still absent) | 2 documented (A-12, A-15) + A-14's TLS |
 
 Test suite after fixes: **136 passed, 0 failed** (`pytest`), `ruff` clean, `mypy --strict` clean,
 `pip-audit`: no known vulnerabilities.
@@ -45,6 +45,7 @@ Test suite after fixes: **136 passed, 0 failed** (`pytest`), `ruff` clean, `mypy
 | A-24 | Medium | The plan review cut Python lines at the first `#`, so `x = "#"; os.system(...)` hid the call. | Same review, stage 24. | Comments are removed with the Python tokenizer (whole line scanned if it cannot be tokenized); JS lines are scanned whole. | `test_a_hash_inside_a_string_cannot_hide_python_code`; mutation fails it |
 | A-25 | Low (UI) | Dependency-graph nodes were drawn black with unreadable labels since stage 16: the CSS targeted `.node rect` while the class is on the `<rect>` itself, so the rule never matched and SVG's default black fill applied. | Reviewing a screenshot while adding failure propagation, stage 26. | Rules target `rect.node`; labels styled through `.graph svg text`. | browser E2E check: no node has a black computed fill |
 | A-26 | Medium | Virtual environments with other names (e.g. `.venv311`) and build caches such as Cargo's `target/` were scanned **and copied into every sandbox workspace**: only fixed directory names were skipped. Scanning this repository counted 2,533 Python files instead of 166. | Running the new architect agent on this repository, stage 27. | Directories carrying `pyvenv.cfg` or `CACHEDIR.TAG` are skipped by the scanner and the workspace copy, whatever their name. | `test_environments_and_caches_are_skipped_whatever_their_name` |
+| A-27 | Low (test defect) | The desktop E2E sent its first WebDriver request as soon as `tauri-driver`'s port was open; once, the driver dropped that request while still starting, and the run failed before any check ("Remote end closed connection without response"). Between scenarios a stopped driver was not waited for. | Re-running the desktop E2E for the session report, stage 30. | Wait until the WebDriver `GET /status` reports `ready`, and wait for each driver to exit before starting the next. | three consecutive runs 17/17 |
 | A-14 | Low | No API rate limiting, no token expiry, no TLS. | Review. | **Stage 9:** rate limiting + failed-auth lockout, mandatory token expiry (ADR-0008). TLS still not provided (loopback-only default; `serve` refuses public bind without `--allow-remote`). | `test_rate_limit_per_credential_and_auth_failure_lockout`, `test_expired_and_revoked_tokens_rejected` |
 | A-15 | Low (open) | Audit chain tail truncation detectable only against an externally recorded head hash. | `test_detects_truncation_against_recorded_head`. | `--expected-head` option; export head regularly. | existing |
 
