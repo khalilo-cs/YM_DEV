@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-11-17 (unreleased)
 
 ### Added
+- Handoff (`handoff/`): a deterministic zip of everything ready (source from the commit, built web UI, Linux desktop package, SHA-256 manifest), an Arabic explanation and a ready-to-use agent prompt for each of the 21 items not done, a master continuation prompt and a phased plan; generated from `handoff/tools/items.py` with a drift test.
 - Docs: preliminary literature and patent review (docs/LITERATURE_REVIEW.md), session report per directive section 24 (docs/SESSION_REPORT.md), benchmark re-run at stage 30 (24/24 on both backends). Fixed: desktop E2E could send its first WebDriver request before the driver was ready (A-27).
 - Stage 30: Language Server Protocol integration - a real language server (pylsp + pyflakes) on a sandboxed copy, the platform as a hardened LSP client (`yemendev project lsp`, `POST /api/v1/projects/{id}/static-analysis`, Architecture tab); interactive sandboxed processes (`Workspace.spawn`); optional extra `lsp` and `sandbox build-image --with-lsp`; ADR-0021 (technology stack decisions).
 - Stage 30: full-text search over project memory (SQLite FTS5, BM25, diacritic folding, highlighted snippets; `GET /api/v1/projects/{id}/memory/search`, Memory tab); migration 9 backfills the index.

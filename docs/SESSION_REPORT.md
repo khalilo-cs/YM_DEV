@@ -22,6 +22,7 @@
 | المرحلة 30 (ب): بروتوكول خادم اللغة (LSP) | المنصة عميل LSP 3.17 لخادم حقيقي (pylsp + pyflakes) يعمل على نسخة معزولة عبر عملية تفاعلية جديدة في العزل (`Workspace.spawn`)؛ مخرجات الخادم غير موثوقة (حدود الحجم والترويسات، وتحقق JSON، والمواقع، واقتطاع الرسائل، وتجاهل طلبات الخادم)؛ API وسطر أوامر ولوحة في الواجهة؛ خيار `--with-lsp` للصورة والمثبّت |
 | القرار المعماري 21 | أي تقنيات التوجيه اعتُمدت (17) وأيها أُجِّلت (8) ولماذا ومتى نعيد النظر |
 | مراجعة أولية للأبحاث وبراءات الاختراع | [LITERATURE_REVIEW.md](LITERATURE_REVIEW.md): لكل فكرة من الأفكار السبع أعمال سابقة قريبة؛ لا يمكن وصف أي منها بأنها جديدة |
+| حزمة التسليم (`handoff/`) | ملف مضغوط بكل ما هو جاهز (الكود من الالتزام نفسه، مع واجهة الويب المبنية وحزمة سطح المكتب)، وشرح 21 بندًا لم يُنجز، وبرومبت جاهز لكل بند، وبرومبت رئيسي، وخطة بمراحل؛ كلها مولَّدة من مصدر واحد مع اختبار يمنع عدم التطابق |
 | تحديث التوثيق | README، وخارطة الطريق، وملخص التدقيق (27 ملاحظة)، ونموذج التهديدات، والدليل العربي وملف PDF، والملخص |
 
 ## 2. الملفات المُنشأة
@@ -41,7 +42,7 @@
 
 الجديد في الجزء الأخير: `src/yemendev/twin/lsp.py`، `tests/integration/test_lsp.py`،
 `tests/integration/test_memory_search.py`، `docs/adr/0021-technology-stack-decisions.md`،
-`docs/LITERATURE_REVIEW.md`، وهذا التقرير.
+`docs/LITERATURE_REVIEW.md`، وهذا التقرير، ومجلد `handoff/` (الأدوات، و21 ملف شرح، و22 برومبتًا، والخطة، والحزمة المضغوطة)، و`tests/regression/test_handoff.py`.
 
 ## 3. الملفات المعدَّلة
 
@@ -67,7 +68,7 @@ python <scratchpad>/lsp_mut.py                                          # فحص
 
 | الاختبار | النتيجة |
 |---|---|
-| المجموعة الكاملة (Python 3.13، Docker يعمل) | **559 ناجحًا، 0 فاشلًا، 0 متجاوزًا** |
+| المجموعة الكاملة (Python 3.13، Docker يعمل) | **564 ناجحًا، 0 فاشلًا، 0 متجاوزًا** (منها 5 اختبارات لحزمة التسليم) |
 | اختبارات LSP والبحث وDocker وJS على Python 3.11 | 75 ناجحًا (وLSP وحده 17/17 بعد تثبيت pylsp) |
 | ruff / mypy (strict، 104 ملفات) | لا أخطاء / لا أخطاء |
 | اختبار المتصفح الحقيقي | **72/72** (منها: البحث في الذاكرة = API، ولوحة خادم اللغة = API) |
@@ -125,7 +126,7 @@ scripts/install.sh --actor <name> --token-file ~/.yemendev.token --with-lsp --de
 # Docker (اختياري، أقوى عزل):
 docker pull python:3.13-slim && .venv/bin/yemendev sandbox build-image --with-node --with-lsp
 # التحقق من الحالة:
-.venv/bin/python -m pytest -o addopts="" -q -p no:cacheprovider -rs   # المتوقع: 559 ناجحًا
+.venv/bin/python -m pytest -o addopts="" -q -p no:cacheprovider -rs   # المتوقع: 564 ناجحًا
 .venv/bin/python scripts/ui_e2e.py                                      # المتوقع: ALL PASSED (72)
 # المرجع: docs/IMPLEMENTATION_ROADMAP.md (المرحلة التالية)، docs/FEATURE_STATUS.md (قائمة "Not started")
 ```

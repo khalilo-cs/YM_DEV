@@ -69,6 +69,7 @@ Optional model (any OpenAI-compatible server, e.g. llama.cpp / Ollama / vLLM):
 [Threat model](docs/THREAT_MODEL.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) ·
 [Risk register](docs/RISK_REGISTER.md) · [ADRs](docs/ARCHITECTURE_DECISIONS.md) · [Security](SECURITY.md) ·
 [Desktop app](docs/DESKTOP.md) · [Benchmarks](docs/BENCHMARK_METHODOLOGY.md) ·
-[Literature review](docs/LITERATURE_REVIEW.md) · [Session report](docs/SESSION_REPORT.md)
+[Literature review](docs/LITERATURE_REVIEW.md) · [Session report](docs/SESSION_REPORT.md) ·
+[Handoff: package, what is not done, prompts, plan](handoff/README_AR.md)
 
 License: **pending the owner's decision** (`pyproject.toml` declares Apache-2.0 provisionally; no `LICENSE` file yet).

@@ -182,7 +182,7 @@ docker pull python:3.13-slim
 ## 5. الاختبار والتحقق
 
 ```bash
-.venv/bin/python -m pytest                     # المجموعة الكاملة: 559 اختبارًا ناجحًا، 0 متجاوز (~6 دقائق، مع Docker)
+.venv/bin/python -m pytest                     # المجموعة الكاملة: 564 اختبارًا ناجحًا، 0 متجاوز (~6 دقائق، مع Docker)
 .venv/bin/ruff check src tests                 # فحص الأسلوب
 .venv/bin/mypy                                 # فحص الأنواع (strict)
 python scripts/ui_e2e.py                       # متصفح Chromium حقيقي ضد خادم حقيقي: 72/72
@@ -335,12 +335,15 @@ docs/            التوثيق، والقرارات المعمارية، وال
 | [BENCHMARK_METHODOLOGY.md](BENCHMARK_METHODOLOGY.md) و[RESEARCH_PLAN.md](RESEARCH_PLAN.md) و[PERFORMANCE.md](PERFORMANCE.md) | المقاييس والبحث والأداء |
 | [LITERATURE_REVIEW.md](LITERATURE_REVIEW.md) | مراجعة أولية للأبحاث وبراءات الاختراع: لا يمكن وصف أي فكرة من الأفكار السبع بأنها جديدة |
 | [SESSION_REPORT.md](SESSION_REPORT.md) | تقرير جلسة العمل (البنود العشرة في القسم 24 من التوجيه) |
+| [handoff/](../handoff/README_AR.md) | **حزمة التسليم**: ملف مضغوط بكل ما هو جاهز، وشرح كل بند لم يُنجز، وبرومبتات جاهزة لإكماله، والخطة |
 | [DESKTOP.md](DESKTOP.md) و[TROUBLESHOOTING.md](TROUBLESHOOTING.md) و[TESTING_GUIDE.md](TESTING_GUIDE.md) | سطح المكتب، وحل المشكلات، والاختبار |
 | [proposal/YEMENDEV_AI_Brief.pdf](proposal/YEMENDEV_AI_Brief.pdf) | ملخص المشروع في صفحتين |
 
 ---
 
 ## 11. ما لم يُنجز بعد، وما يحتاج قرارك
+
+لكل بند ملف شرح مفصّل وبرومبت جاهز في [handoff/](../handoff/README_AR.md)، وترتيبها في [الخطة](../handoff/PLAN_AR.md).
 
 | البند | السبب / المطلوب |
 |---|---|

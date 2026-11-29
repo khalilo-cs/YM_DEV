@@ -160,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     (a.out / f"{target.name}.sha256").write_text(f"{digest}  {target.name}\n")
-    print(f"{target.relative_to(REPO)}: {target.stat().st_size:,} bytes, {len(files)} files, sha256 {digest}")
+    shown = target.relative_to(REPO) if target.is_relative_to(REPO) else target
+    print(f"{shown}: {target.stat().st_size:,} bytes, {len(files)} files, sha256 {digest}")
     print(f"source commit {commit}; web UI {'included' if has_web else 'not built'}; "
           f"desktop package {deb_name or 'not found'}")
     return 0

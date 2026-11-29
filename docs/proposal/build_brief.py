@@ -20,7 +20,7 @@ import model  # noqa: E402
 
 # Verified repository state (update together with docs/IMPLEMENTATION_ROADMAP.md).
 STATUS = {
-    "tests": 559,           # full suite, 0 skipped, Docker available; also on Python 3.11
+    "tests": 564,           # full suite, 0 skipped, Docker available; also on Python 3.11
     "browser_checks": "72/72",
     "benchmark": "24/24",
     "adrs": 21,
