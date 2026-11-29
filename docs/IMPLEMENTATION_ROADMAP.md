@@ -35,5 +35,6 @@ Working in independently verifiable stages. "Done" = acceptance tests pass in CI
 | 27 | Project architect and research agents (section 11); scanner skips environments/caches by marker | **Done - browser E2E 69/69** |
 | 28 | Test generation where justified (phase 4): validated import smoke tests for untested modules | **Done - browser E2E 70/70** |
 | 29 | Resource tests and performance evaluation (section 14, phase 11) | **Done - docs/PERFORMANCE.md** |
+| 30 | Technology stack items: memory full-text search (FTS5), Language Server Protocol client with a sandboxed pylsp, stack decisions (ADR-0021) | **Done - 558 tests; browser E2E 72/72** |
 | blocked | Real-model evaluation, comparative baseline B, Android/desktop builds (no model / SDKs here) | Blocked in this environment |
 | later | Desktop (Tauri) and mobile companion apps, real-model evaluation | Not started |

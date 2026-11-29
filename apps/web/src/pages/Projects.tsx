@@ -391,6 +391,7 @@ function Architecture({ id }: { id: string }) {
         </div>
         <ul className="muted small">{a.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
         <TestGaps id={id} />
+        <LspPanel id={id} />
       </div>
     )}</Async>
   );
@@ -420,6 +421,37 @@ function TestGaps({ id }: { id: string }) {
             <li key={x.path}><Code>{x.path}</Code> <span className="muted small">({x.module})</span> <button className="link" onClick={() => save(x.path, x.content)}>{t("download")}</button></li>))}</ul>}
           {r.import_failures.length > 0 && <><h3>{t("import_failures")}</h3><ul className="plain-list">{r.import_failures.map((f) => (
             <li key={f.module}><Badge v={t("does_not_import")} tone="bad" /> <Code>{f.module}</Code><div className="small"><Code>{f.error}</Code></div></li>))}</ul></>}
+          <ul className="muted small">{r.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+type Lsp = { server: string; server_version: string | null; backend: string; files_analysed: number; files_without_result: string[];
+  diagnostics: { path: string; line: number; column: number; severity: string; source: string | null; message: string }[];
+  counts: Record<string, number>; timed_out: boolean; limitations: string[]; sandbox_note?: string };
+
+function LspPanel({ id }: { id: string }) {
+  const { t, fmtNum } = useI18n();
+  const [r, setR] = useState<Lsp | null>(null);
+  const tone = (s: string) => (s === "error" ? "bad" : s === "warning" ? "warn" : undefined);
+  return (
+    <div className="card" data-testid="lsp">
+      <h3>{t("lsp_title")}</h3>
+      <p className="muted small">{t("lsp_note")}</p>
+      <ConfirmButton label={t("run_lsp")} question={t("run_lsp_q")} onConfirm={async () => setR(await api<Lsp>(`/projects/${id}/static-analysis`, { method: "POST" }))} />
+      {r && (
+        <>
+          <p data-testid="lsp-summary"><Code>{r.server} {r.server_version ?? ""}</Code> · {t("backend")}: <Code>{r.backend}</Code> · {t("files_analysed")}: {fmtNum(r.files_analysed)}
+            {Object.entries(r.counts).map(([k, n]) => <span key={k}> · <Badge v={k} tone={tone(k)} /> {fmtNum(n)}</span>)}</p>
+          {r.sandbox_note && <p className="muted small"><bdi>{r.sandbox_note}</bdi></p>}
+          {r.diagnostics.length === 0 ? <p className="empty">{t("no_diagnostics")}</p> : (
+            <table><thead><tr><th>{t("path")}</th><th>{t("position")}</th><th>{t("severity")}</th><th>{t("message_col")}</th></tr></thead>
+              <tbody>{r.diagnostics.slice(0, 500).map((d, i) => (
+                <tr key={i}><td><Code>{d.path}</Code></td><td><Code>{d.line}:{d.column}</Code></td><td><Badge v={d.severity} tone={tone(d.severity)} /></td><td><bdi>{d.message}</bdi></td></tr>))}</tbody></table>
+          )}
+          {r.files_without_result.length > 0 && <p className="small">{t("files_without_result")}: {r.files_without_result.map((f) => <Code key={f}>{f} </Code>)}</p>}
           <ul className="muted small">{r.limitations.map((l) => <li key={l}><bdi>{l}</bdi></li>)}</ul>
         </>
       )}

@@ -5,6 +5,9 @@ const en = {
   // stage 28
   test_gaps: "Test gaps", test_gaps_note: "Modules that no test reaches can break at import time without any test noticing. The platform can write an import smoke test for each, run it in the sandbox, and offer the passing ones for review - it never writes them into the project.",
   propose_tests: "Propose import tests", propose_tests_q: "Generate import smoke tests for untested modules and run them in the sandbox? Nothing is written into the project.",
+  lsp_title: "Static analysis (language server)", lsp_note: "Runs a real language server (pylsp with pyflakes) on a sandboxed copy of the project and lists what it reports: undefined names, unused imports and variables, syntax errors. Nothing in the project is changed.",
+  run_lsp: "Run the language server", run_lsp_q: "Start the language server on a sandboxed copy of the project? Nothing is written into the project.",
+  files_analysed: "Files analysed", files_without_result: "Files without a result", no_diagnostics: "The language server reported nothing.", position: "Line:column", message_col: "Message",
   untested_modules: "Untested modules", proposed: "Proposed", import_failures: "Modules that fail to import", does_not_import: "does not import",
   // stage 27
   architecture: "Architecture", component: "Component", lang_col: "Language", level: "Level", depends_on_comp: "Depends on", used_by: "Used by",
@@ -115,6 +118,9 @@ const ar: Dict = {
   // stage 28
   test_gaps: "فجوات الاختبار", test_gaps_note: "الوحدات التي لا يصل إليها أي اختبار قد تتعطل عند استيرادها دون أن يلاحظ أي اختبار. يمكن للمنصة كتابة اختبار استيراد بسيط لكل منها وتشغيله في البيئة المعزولة، ثم عرض الناجح منها للمراجعة - ولا تكتبها أبدًا داخل المشروع.",
   propose_tests: "اقتراح اختبارات استيراد", propose_tests_q: "توليد اختبارات استيراد للوحدات غير المختبرة وتشغيلها في البيئة المعزولة؟ لن يُكتب شيء داخل المشروع.",
+  lsp_title: "التحليل الساكن (خادم اللغة)", lsp_note: "يشغّل خادم لغة حقيقيًا (pylsp مع pyflakes) على نسخة معزولة من المشروع ويعرض ما يبلّغ عنه: أسماء غير معرّفة، استيرادات ومتغيرات غير مستخدمة، أخطاء صياغة. لا يتغيّر شيء في المشروع.",
+  run_lsp: "تشغيل خادم اللغة", run_lsp_q: "تشغيل خادم اللغة على نسخة معزولة من المشروع؟ لن يُكتب شيء داخل المشروع.",
+  files_analysed: "ملفات مُحلَّلة", files_without_result: "ملفات بلا نتيجة", no_diagnostics: "لم يبلّغ خادم اللغة عن أي شيء.", position: "السطر:العمود", message_col: "الرسالة",
   untested_modules: "وحدات غير مختبرة", proposed: "مقترحة", import_failures: "وحدات يفشل استيرادها", does_not_import: "لا يُستورد",
   // stage 27
   architecture: "البنية", component: "المكوّن", lang_col: "اللغة", level: "المستوى", depends_on_comp: "يعتمد على", used_by: "تستخدمه",

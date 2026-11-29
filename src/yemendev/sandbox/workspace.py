@@ -28,7 +28,10 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import uuid
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -37,7 +40,14 @@ from pydantic import BaseModel
 
 from yemendev.core.config import SandboxSettings
 from yemendev.core.contracts import ExecutionFailedError, InvalidInputError, UnavailableError, sha256_bytes
-from yemendev.sandbox.docker_backend import DockerAvailability, docker_availability, run_in_container
+from yemendev.sandbox.docker_backend import (
+    CONTAINER_WORKDIR,
+    DockerAvailability,
+    container_identity,
+    docker_availability,
+    docker_run_command,
+    run_in_container,
+)
 from yemendev.twin.scanner import SENSITIVE_NAMES, is_generated_dir
 
 
@@ -82,6 +92,88 @@ _LAUNCHER = (
     "argv=sys.argv[9:]\n"
     "os.execvp(argv[0],argv)\n"
 )
+
+
+class SandboxedProcess:
+    """A long-running sandboxed program with pipes to its stdin and stdout - e.g. a language server.
+
+    Same isolation as ``Workspace.run`` (rlimits, uid drop, network namespace, parent-death signal; or the same
+    container flags). The wall-clock limit is enforced by a watchdog that kills the whole process group (or the
+    container); stderr is drained continuously and only its last 64 KiB are kept, so the program can never block
+    on a full pipe and cannot exhaust the platform's memory through it.
+    """
+
+    STDERR_CAP = 64 * 1024
+
+    def __init__(self, popen: subprocess.Popen[bytes], kill: Callable[[], None], timeout: float,
+                 info: dict[str, Any]) -> None:
+        self._p = popen
+        self._kill = kill
+        self.info = info
+        assert popen.stdin is not None and popen.stdout is not None and popen.stderr is not None
+        self.stdin = popen.stdin
+        self.stdout = popen.stdout
+        self.timed_out = False
+        self._closed = threading.Event()
+        self._lock = threading.Lock()
+        self._stderr = bytearray()
+        threading.Thread(target=self._drain_stderr, daemon=True).start()
+        threading.Thread(target=self._watchdog, args=(timeout,), daemon=True).start()
+
+    def _drain_stderr(self) -> None:
+        assert self._p.stderr is not None
+        fd = self._p.stderr.fileno()
+        while True:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                return
+            if not chunk:
+                return
+            self._stderr += chunk
+            if len(self._stderr) > self.STDERR_CAP:
+                del self._stderr[: len(self._stderr) - self.STDERR_CAP]
+
+    def _watchdog(self, timeout: float) -> None:
+        if not self._closed.wait(timeout):
+            self.timed_out = True
+            self.close()
+
+    @property
+    def stderr_tail(self) -> str:
+        return bytes(self._stderr).decode("utf-8", "replace")
+
+    @property
+    def returncode(self) -> int | None:
+        return self._p.poll()
+
+    def close(self, grace: float = 2.0) -> int | None:
+        """Close stdin, give the program ``grace`` seconds to exit, then kill it. Idempotent."""
+        with self._lock:
+            if self._closed.is_set() and self._p.poll() is not None:
+                return self._p.returncode
+            self._closed.set()
+            try:
+                self.stdin.close()
+            except OSError:
+                pass
+            try:
+                self._p.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                pass
+            self._kill()
+            try:
+                self._p.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self._p.kill()
+                self._p.wait()
+            for f in (self.stdout, self._p.stderr):
+                try:
+                    if f is not None:
+                        f.close()
+                except OSError:
+                    pass
+            return self._p.returncode
 
 
 # (interpreter, (uid, gid)) -> "" if the sandbox uid can run it with pytest, else the failure detail
@@ -346,7 +438,63 @@ class Workspace:
         self.cleanup()
 
     def cleanup(self) -> None:
+        for proc in getattr(self, "_sessions", []):
+            proc.close(grace=0)
         shutil.rmtree(self._tmp, ignore_errors=True)
+
+    @property
+    def sandbox_root(self) -> str:
+        """The project directory as sandboxed programs see it (``/work`` inside a container)."""
+        return CONTAINER_WORKDIR if self.backend == "docker" else str(self.root)
+
+    def spawn(self, argv: list[str], timeout: float | None = None,
+              memory_limit: str = "address_space") -> SandboxedProcess:
+        """Start an interactive sandboxed program (stdin/stdout pipes) under the same isolation as ``run``.
+        It is killed after ``timeout`` seconds, on ``close()``, or when the workspace is cleaned up."""
+        if not argv or not all(isinstance(a, str) and "\x00" not in a for a in argv):
+            raise InvalidInputError("argv must be a non-empty list of strings")
+        if memory_limit not in ("address_space", "data"):
+            raise InvalidInputError("memory_limit must be 'address_space' or 'data'")
+        timeout = timeout or self.settings.timeout_seconds
+        s = self.settings
+        if self.backend == "docker":
+            if self._docker is None:
+                raise UnavailableError("docker backend selected without availability information")
+            name = f"ydv-{uuid.uuid4().hex[:20]}"
+            ident = container_identity(self.identity)
+            cmd = docker_run_command(s, self.root, ident, argv, name, timeout, interactive=True)
+            try:
+                popen = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            except OSError as exc:
+                raise ExecutionFailedError(f"could not start docker: {exc.__class__.__name__}") from exc
+
+            def kill() -> None:
+                subprocess.run([s.docker_binary, "kill", name], capture_output=True, timeout=30)
+                subprocess.run([s.docker_binary, "rm", "-f", name], capture_output=True, timeout=30)
+
+            info: dict[str, Any] = {"backend": "docker", "image": self._docker.image_id, "run_as_uid": ident[0],
+                                    "network_isolated": s.network_isolation != "disabled",
+                                    "limits": {"memory_mb": s.max_memory_mb, "pids_limit": s.docker_pids_limit,
+                                               "cpus": s.docker_cpus, "wall_timeout_seconds": timeout}}
+        else:
+            full, env, limits, isolate = self._process_command(argv, timeout, memory_limit)
+            try:
+                popen = subprocess.Popen(full, cwd=self.root, env=env, stdin=subprocess.PIPE,
+                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+            except OSError as exc:
+                raise ExecutionFailedError(f"could not start process: {exc.__class__.__name__}") from exc
+
+            def kill() -> None:
+                try:
+                    os.killpg(popen.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+
+            info = {"backend": "process", "run_as_uid": self.identity[0] if self.identity else None,
+                    "network_isolated": isolate, "limits": limits}
+        proc = SandboxedProcess(popen, kill, timeout, info)
+        self._sessions = [*getattr(self, "_sessions", []), proc]
+        return proc
 
     def path(self, rel: str) -> Path:
         """Resolve a project-relative path inside the workspace, refusing escapes."""
@@ -381,7 +529,10 @@ class Workspace:
             r.backend_note = self.backend_note
         return r
 
-    def _run_process(self, argv: list[str], timeout: float, memory_limit: str = "address_space") -> ExecutionResult:
+    def _process_command(self, argv: list[str], timeout: float,
+                         memory_limit: str) -> tuple[list[str], dict[str, str], dict[str, Any], bool]:
+        """The full command line (isolation prefix + trusted launcher + argv), environment, limits and whether
+        the network namespace is applied - shared by one-shot runs and interactive sessions."""
         s = self.settings
         isolate = s.network_isolation != "disabled" and network_namespace_available()
         if s.network_isolation == "required" and not isolate:
@@ -411,7 +562,11 @@ class Workspace:
             "processes": s.max_processes if self.identity is not None else "not limited (no dedicated sandbox uid)",
             "wall_timeout_seconds": timeout,
         }
+        return full, env, limits, isolate
 
+    def _run_process(self, argv: list[str], timeout: float, memory_limit: str = "address_space") -> ExecutionResult:
+        s = self.settings
+        full, env, limits, isolate = self._process_command(argv, timeout, memory_limit)
         start = time.monotonic()
         timed_out = False
         try:

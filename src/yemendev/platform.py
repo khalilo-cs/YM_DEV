@@ -660,6 +660,35 @@ class Platform:
                                                limitations=rep.limitations))
         return dict(rep.model_dump())
 
+    def static_analysis(self, actor: Actor, project_id: str) -> dict[str, Any]:
+        """Diagnostics from a real language server (LSP) run on a sandboxed copy of the project (twin/lsp.py).
+        Read-only for the project: nothing is written into it."""
+        from yemendev.sandbox.workspace import Workspace
+        from yemendev.twin.lsp import analyse, project_files
+
+        self.guard.require(actor, Action.RUN_SANDBOXED, project_id, project_id=project_id)
+        sandbox, note = self.sandbox_for(project_id)
+        root, wsdir = self.project_root(project_id), self.settings.workspaces_dir
+
+        def run() -> Any:
+            with Workspace(root, sandbox, base_dir=wsdir) as ws:
+                return analyse(ws, project_files(ws.root), timeout=sandbox.timeout_seconds)
+
+        rep = self.agents.run("repository", "language_server_diagnostics", (Action.READ, Action.RUN_SANDBOXED),
+                              run, project_id=project_id, inputs={"server": "pylsp"})
+        self.evidence.record(action="analysis.lsp", actor=actor.ref, target=project_id,
+                             outcome=", ".join(f"{n} {k}" for k, n in sorted(rep.counts.items())) or "no findings",
+                             body=EvidenceBody(details={"server": f"{rep.server} {rep.server_version}",
+                                                        "backend": rep.backend, "files": rep.files_analysed,
+                                                        "counts": rep.counts, "timed_out": rep.timed_out,
+                                                        "diagnostics": [d.model_dump() for d in rep.diagnostics[:200]],
+                                                        "files_without_result": rep.files_without_result[:50]},
+                                               limitations=rep.limitations))
+        out = dict(rep.model_dump())
+        if note:
+            out["sandbox_note"] = note
+        return out
+
     def research_hypotheses(self, actor: Actor) -> list[dict[str, Any]]:
         """The research agent's view: each hypothesis against the benchmark reports that exist."""
         from yemendev.agents.research_agent import evaluate

@@ -131,6 +131,14 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   check((await page.textContent("main [data-testid=test-gaps]")).includes(`وحدات غير مختبرة: ${nf.format(gen.untested_modules.length)}`)
     && await page.locator("main [data-testid=test-gaps] .plain-list li").count() === gen.proposed.length + gen.import_failures.length,
     `test gaps: ${gen.untested_modules.length} untested module(s), ${gen.proposed.length} validated import test(s) proposed = API`);
+  await page.click("main [data-testid=lsp] button:has-text('تشغيل خادم اللغة')");
+  await page.click("dialog[open] button.primary");
+  await page.waitForSelector("main [data-testid=lsp-summary]", { timeout: 120000 });
+  const lsp = await api(aliceTok, `/projects/${pid}/static-analysis`, { method: "POST" });
+  const lspRows = await page.locator("main [data-testid=lsp] table tbody tr").count();
+  check((await page.textContent("main [data-testid=lsp-summary]")).includes(`${lsp.server} ${lsp.server_version}`)
+    && lspRows === Math.min(lsp.diagnostics.length, 500) && lsp.files_analysed > 0,
+    `language server (${lsp.server} ${lsp.server_version}, ${lsp.backend}): ${lsp.files_analysed} file(s), ${lsp.diagnostics.length} diagnostic(s) = API`);
   await page.click("button[role=tab]:has-text('ماذا لو')");
   await page.waitForSelector("main select");
   await page.selectOption("main select", graph.nodes[0]);

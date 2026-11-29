@@ -30,6 +30,8 @@ dependencies = [
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5", "mypy>=1.10", "opentelemetry-sdk>=1.20"]
 # Export traces: YEMENDEV_OTEL=console|otlp (OTLP endpoint via the standard OTEL_EXPORTER_OTLP_* variables)
 otel = ["opentelemetry-sdk>=1.20", "opentelemetry-exporter-otlp-proto-http>=1.20"]
+# Static analysis through a real language server (yemendev project lsp): python-lsp-server with pyflakes
+lsp = ["python-lsp-server[pyflakes]>=1.12"]
 
 [project.scripts]
 yemendev = "yemendev.cli.main:main"

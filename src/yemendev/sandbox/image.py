@@ -23,6 +23,9 @@ from yemendev.sandbox.docker_backend import clear_availability_cache, docker_ava
 
 DEFAULT_BASE_IMAGE = "python:3.13-slim"
 DEFAULT_PYTEST = "9.2.0"
+# language server for static analysis (twin/lsp.py); pyflakes is its only enabled plugin
+DEFAULT_PYLSP = "1.13.1"
+DEFAULT_PYFLAKES = "3.2.0"
 
 DOCKERFILE = """\
 FROM {base}
@@ -43,6 +46,16 @@ LABEL org.yemendev.node="{version}"
 """
 
 
+LSP_STEP = """\
+COPY wheels /tmp/wheels
+RUN python -m pip install --no-cache-dir --no-index --find-links /tmp/wheels \\
+        "python-lsp-server=={pylsp}" "pyflakes=={pyflakes}" \\
+    && rm -rf /tmp/wheels \\
+    && python -I -c "import pylsp, pyflakes; assert pylsp.__version__ == '{pylsp}'"
+LABEL org.yemendev.lsp="pylsp {pylsp} pyflakes {pyflakes}"
+"""
+
+
 class ImageBuildResult(BaseModel):
     image: str
     image_id: str
@@ -50,6 +63,7 @@ class ImageBuildResult(BaseModel):
     pytest_version: str
     wheels: list[str]
     node_version: str | None = None
+    lsp: str | None = None
 
 
 def _node_binary(path: Path) -> str:
@@ -74,9 +88,11 @@ def _find_pip() -> list[str]:
 
 def build_sandbox_image(s: SandboxSettings, base_image: str = DEFAULT_BASE_IMAGE,
                         pytest_version: str = DEFAULT_PYTEST, wheels_dir: Path | None = None,
-                        node_binary: Path | None = None) -> ImageBuildResult:
+                        node_binary: Path | None = None, with_lsp: bool = False) -> ImageBuildResult:
     """``node_binary``: copy this Node.js executable into the image so JavaScript/TypeScript suites can run in
-    containers (it must be compatible with the base image's C library; it is started once during the build)."""
+    containers (it must be compatible with the base image's C library; it is started once during the build).
+    ``with_lsp``: also install the Python language server (pylsp + pyflakes) used for static analysis; its wheels
+    are downloaded on the host like pytest's, or taken from ``wheels_dir``."""
     if not all(c.isalnum() or c in "._-" for c in pytest_version):
         raise InvalidInputError("invalid pytest version")
     if not all(c.isalnum() or c in "._-:/@" for c in base_image):
@@ -92,8 +108,10 @@ def build_sandbox_image(s: SandboxSettings, base_image: str = DEFAULT_BASE_IMAGE
                 raise InvalidInputError("wheels directory does not exist")
             shutil.copytree(wheels_dir, wheels)
         else:
+            lsp_reqs = [f"python-lsp-server=={DEFAULT_PYLSP}", f"pyflakes=={DEFAULT_PYFLAKES}"] if with_lsp else []
             r = subprocess.run([*_find_pip(), "download", "--only-binary=:all:", "--dest", str(wheels),
-                                f"pytest=={pytest_version}"], capture_output=True, text=True, timeout=600)
+                                f"pytest=={pytest_version}", *lsp_reqs], capture_output=True, text=True,
+                               timeout=600)
             if r.returncode != 0:
                 raise ExecutionFailedError(f"wheel download failed: {r.stderr[-800:]}")
         names = sorted(p.name for p in wheels.glob("*.whl"))
@@ -103,9 +121,10 @@ def build_sandbox_image(s: SandboxSettings, base_image: str = DEFAULT_BASE_IMAGE
         if node_binary is not None:
             node_version = _node_binary(node_binary)
             shutil.copyfile(node_binary.resolve(), ctx / "node")
-        (ctx / "Dockerfile").write_text(DOCKERFILE.format(
-            base=base_image, pytest=pytest_version,
-            node=NODE_STEP.format(version=node_version) if node_version else ""))
+        steps = NODE_STEP.format(version=node_version) if node_version else ""
+        if with_lsp:
+            steps += LSP_STEP.format(pylsp=DEFAULT_PYLSP, pyflakes=DEFAULT_PYFLAKES)
+        (ctx / "Dockerfile").write_text(DOCKERFILE.format(base=base_image, pytest=pytest_version, node=steps))
         b = subprocess.run([exe, "build", "--network", "none", "-t", s.docker_image, str(ctx)],
                            capture_output=True, text=True, timeout=1800)
         if b.returncode != 0:
@@ -115,4 +134,5 @@ def build_sandbox_image(s: SandboxSettings, base_image: str = DEFAULT_BASE_IMAGE
     if not avail.available or not avail.image_id:
         raise ExecutionFailedError(f"image built but not usable: {avail.reason}")
     return ImageBuildResult(image=s.docker_image, image_id=avail.image_id, base_image=base_image,
-                            pytest_version=pytest_version, wheels=names, node_version=node_version)
+                            pytest_version=pytest_version, wheels=names, node_version=node_version,
+                            lsp=f"pylsp {DEFAULT_PYLSP} pyflakes {DEFAULT_PYFLAKES}" if with_lsp else None)

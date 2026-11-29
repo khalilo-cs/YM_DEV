@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-11-17 (unreleased)
 
 ### Added
+- Stage 30: Language Server Protocol integration - a real language server (pylsp + pyflakes) on a sandboxed copy, the platform as a hardened LSP client (`yemendev project lsp`, `POST /api/v1/projects/{id}/static-analysis`, Architecture tab); interactive sandboxed processes (`Workspace.spawn`); optional extra `lsp` and `sandbox build-image --with-lsp`; ADR-0021 (technology stack decisions).
 - Stage 30: full-text search over project memory (SQLite FTS5, BM25, diacritic folding, highlighted snippets; `GET /api/v1/projects/{id}/memory/search`, Memory tab); migration 9 backfills the index.
 - Stage 29: resource tests with budgets (`tests/performance/`) and docs/PERFORMANCE.md with measured scan time, API latency, storage throughput and sandbox overhead.
 - Stage 28: test generation where justified - import smoke tests for modules no test reaches, validated in the sandbox and offered for review (`yemendev project gen-tests <id> --out DIR`, `POST /api/v1/projects/{id}/generated-tests`, Architecture tab); modules that fail to import are reported.

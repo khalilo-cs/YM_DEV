@@ -6,7 +6,7 @@ Implements directive section 11. Code: `src/yemendev/agents/`.
 
 | Agent | Responsibility | Allowed actions |
 |---|---|---|
-| repository | scan source/config/deps (no execution), record structure | read, project.scan, memory.write |
+| repository | scan source/config/deps (no project code executed), record structure; run a language server on a sandboxed copy | read, project.scan, memory.write, sandbox.run |
 | testing | run tests in the sandbox (baseline, simulation) | read, sandbox.run |
 | diagnostic | reproducibility + unverified hypotheses | read, memory.write |
 | planning | propose plans (human input, skills, models) | read |

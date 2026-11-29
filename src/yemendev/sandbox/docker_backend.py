@@ -119,8 +119,9 @@ def container_identity(identity: tuple[int, int] | None) -> tuple[int, int]:
 
 def docker_run_command(
     s: SandboxSettings, workspace_root: Path, identity: tuple[int, int], argv: list[str], name: str,
-    timeout: float,
+    timeout: float, interactive: bool = False,
 ) -> list[str]:
+    """``interactive``: keep the container's stdin open (``-i``) for programs that speak over stdio."""
     if not argv or not all(isinstance(a, str) and "\x00" not in a for a in argv):
         raise InvalidInputError("argv must be a non-empty list of strings")
     if not workspace_root.is_absolute() or "," in str(workspace_root):
@@ -129,7 +130,7 @@ def docker_run_command(
     fsz = s.max_file_size_mb * 1024 * 1024
     cpu = int(timeout) + 5
     return [
-        s.docker_binary, "run", "--rm", "--name", name, "--init",
+        s.docker_binary, "run", *(["-i"] if interactive else []), "--rm", "--name", name, "--init",
         "--network", "none" if s.network_isolation != "disabled" else "bridge",
         "--read-only",
         "--tmpfs", f"/tmp:rw,nosuid,nodev,size={s.docker_tmpfs_mb}m,mode=1777",  # noqa: S108 - container-private tmpfs

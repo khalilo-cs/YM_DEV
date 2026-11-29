@@ -11,7 +11,7 @@ Authorization is per action and, for project resources, per project membership (
 `invalid_input` (413/422), `rate_limited` (429, with `Retry-After`), `unavailable` (503),
 `internal` (500, no internals exposed).
 
-Routes: **83**.
+Routes: **84**.
 
 | Method | Path | Operation | Request body | Query parameters |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ Routes: **83**.
 | POST | `/api/v1/projects/{project_id}/sandbox-image` | Project Image | - | - |
 | GET | `/api/v1/projects/{project_id}/sbom` | Sbom | - | - |
 | POST | `/api/v1/projects/{project_id}/scan` | Scan | - | - |
+| POST | `/api/v1/projects/{project_id}/static-analysis` | Static Analysis | - | - |
 | GET | `/api/v1/projects/{project_id}/sync/conflicts` | Sync Conflicts | - | `status` |
 | POST | `/api/v1/projects/{project_id}/sync/export` | Sync Export | - | - |
 | POST | `/api/v1/projects/{project_id}/sync/import` | Sync Import | object | - |

@@ -31,9 +31,11 @@ class AgentSpec(BaseModel):
 
 
 AGENTS: dict[str, AgentSpec] = {a.name: a for a in [
-    AgentSpec(name="repository", responsibility="Scan source, configuration and dependencies (read-only, no code "
-              "execution) and record the project's structure in memory.",
-              allowed_actions=frozenset({Action.READ, Action.SCAN_PROJECT, Action.WRITE_MEMORY})),
+    AgentSpec(name="repository", responsibility="Scan source, configuration and dependencies (no project code is "
+              "executed), record the project's structure in memory, and run a language server on a sandboxed copy "
+              "for diagnostics.",
+              allowed_actions=frozenset({Action.READ, Action.SCAN_PROJECT, Action.WRITE_MEMORY,
+                                         Action.RUN_SANDBOXED})),
     AgentSpec(name="testing", responsibility="Run the project's tests inside the sandbox (baseline and simulation).",
               allowed_actions=frozenset({Action.READ, Action.RUN_SANDBOXED})),
     AgentSpec(name="diagnostic", responsibility="Turn test evidence into reproducibility analysis and unverified "

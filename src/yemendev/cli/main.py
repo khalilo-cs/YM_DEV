@@ -104,6 +104,15 @@ def cmd_project(args: argparse.Namespace) -> int:
                 target.write_text(t["content"])
             print(f"{len(rep['proposed'])} test file(s) written under {out} for review")
         _print({k: v for k, v in rep.items() if k != "proposed"} | {"proposed": [t["path"] for t in rep["proposed"]]})
+    elif args.pcmd == "lsp":
+        rep = p.static_analysis(a, args.project_id)
+        if args.text:
+            for d in rep["diagnostics"]:
+                print(f"{d['path']}:{d['line']}:{d['column']}: {d['severity']}: {d['message']}")
+            print(f"{rep['server']} {rep['server_version']} ({rep['backend']}): {rep['files_analysed']} file(s), "
+                  + (", ".join(f"{n} {k}" for k, n in sorted(rep["counts"].items())) or "no findings"))
+        else:
+            _print(rep)
     elif args.pcmd == "scan":
         sid, snap = p.scan_project(a, args.project_id)
         _print({"scan_id": sid, "files": len(snap.files), "modules": len(snap.modules), "languages": snap.languages,
@@ -417,7 +426,8 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
             return 2
         node = Path(found)
     res = build_sandbox_image(settings.sandbox, base_image=args.base, pytest_version=args.pytest,
-                              wheels_dir=Path(args.wheels) if args.wheels else None, node_binary=node)
+                              wheels_dir=Path(args.wheels) if args.wheels else None, node_binary=node,
+                              with_lsp=args.with_lsp)
     _print(res.model_dump())
     return 0
 
@@ -533,6 +543,9 @@ def build_parser() -> argparse.ArgumentParser:
     x = ps.add_parser("gen-tests", help="import smoke tests for modules no test reaches, validated in the sandbox")
     x.add_argument("project_id")
     x.add_argument("--out", help="review directory to write the proposed tests to (never the project itself)")
+    x = ps.add_parser("lsp", help="diagnostics from a real language server (pylsp) on a sandboxed copy")
+    x.add_argument("project_id")
+    x.add_argument("--text", action="store_true", help="one line per diagnostic (path:line:column)")
     x = ps.add_parser("sbom", help="CycloneDX 1.5 software bill of materials of a project (latest scan)")
     x.add_argument("project_id")
     x.add_argument("--out", help="write to this file instead of stdout")
@@ -665,6 +678,8 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--with-node", nargs="?", const="", default=None, metavar="NODE",
                    help="copy a Node.js binary into the image for JavaScript/TypeScript suites "
                         "(default: the node on PATH / YEMENDEV_NODE)")
+    x.add_argument("--with-lsp", action="store_true",
+                   help="install the Python language server (pylsp + pyflakes) for static analysis")
     s.set_defaults(fn=cmd_sandbox)
 
     s = sub.add_parser("continuity", help="passports, offline sync bundles and trusted keys")

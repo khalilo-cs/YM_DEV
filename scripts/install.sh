@@ -2,7 +2,8 @@
 # One-command installer for YEMENDEV AI (single Linux/macOS host).
 #
 #   scripts/install.sh [--data-dir DIR] [--actor NAME] [--token-file FILE] [--python PY]
-#                      [--no-ui] [--with-sandbox-image] [--with-desktop] [--otel] [--dev] [--dry-run]
+#                      [--no-ui] [--with-sandbox-image] [--with-desktop] [--with-lsp] [--otel] [--dev]
+#                      [--dry-run]
 #
 # Safe to run again: dependencies are updated, an existing data directory is never re-initialised and
 # no new admin token is issued. Network is needed only for packages (PyPI, npm) and, with
@@ -18,9 +19,10 @@ UI=1
 SANDBOX_IMAGE=0
 DESKTOP=0
 EXTRAS=""
+LSP_ARG=""
 DRY=0
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "install: error: $*" >&2; exit 1; }
 step() { echo "==> $*"; }
 run() { if [ "$DRY" = 1 ]; then echo "    would run: $*"; else "$@"; fi; }
@@ -34,6 +36,7 @@ while [ $# -gt 0 ]; do
     --no-ui) UI=0; shift ;;
     --with-sandbox-image) SANDBOX_IMAGE=1; shift ;;
     --with-desktop) DESKTOP=1; shift ;;
+    --with-lsp) EXTRAS="${EXTRAS:+$EXTRAS,}lsp"; LSP_ARG="--with-lsp"; shift ;;
     --otel) EXTRAS="${EXTRAS:+$EXTRAS,}otel"; shift ;;
     --dev) EXTRAS="${EXTRAS:+$EXTRAS,}dev"; shift ;;
     --dry-run) DRY=1; shift ;;
@@ -132,10 +135,10 @@ if [ "$SANDBOX_IMAGE" = 1 ]; then
   # include Node.js when it is installed, so JavaScript/TypeScript suites can also run in containers
   NODE_ARG=""
   if command -v node >/dev/null 2>&1; then NODE_ARG="--with-node"; fi
-  if [ "$DRY" = 1 ]; then echo "    would run: $YD sandbox build-image $NODE_ARG"
-  elif [ -n "${token:-}" ]; then YEMENDEV_TOKEN="$token" "$YD" sandbox build-image $NODE_ARG
-  elif [ -n "${YEMENDEV_TOKEN:-}" ]; then "$YD" sandbox build-image $NODE_ARG
-  else echo "    skipped: set YEMENDEV_TOKEN (an admin token) and run: $YD sandbox build-image $NODE_ARG"
+  if [ "$DRY" = 1 ]; then echo "    would run: $YD sandbox build-image $NODE_ARG $LSP_ARG"
+  elif [ -n "${token:-}" ]; then YEMENDEV_TOKEN="$token" "$YD" sandbox build-image $NODE_ARG $LSP_ARG
+  elif [ -n "${YEMENDEV_TOKEN:-}" ]; then "$YD" sandbox build-image $NODE_ARG $LSP_ARG
+  else echo "    skipped: set YEMENDEV_TOKEN (an admin token) and run: $YD sandbox build-image $NODE_ARG $LSP_ARG"
   fi
 fi
 
