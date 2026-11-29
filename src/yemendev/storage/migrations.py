@@ -357,4 +357,16 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         CREATE INDEX schedules_due ON schedules(enabled, next_run_at);
         """,
     ),
+    (
+        9,
+        "memory full-text search",
+        """
+        CREATE VIRTUAL TABLE memory_fts USING fts5(
+            record_id UNINDEXED, project_id UNINDEXED, subject, key, value_text,
+            tokenize = 'unicode61 remove_diacritics 2'
+        );
+        INSERT INTO memory_fts(record_id, project_id, subject, key, value_text)
+            SELECT id, COALESCE(project_id, ''), subject, key, value_json FROM memory_records;
+        """,
+    ),
 ]

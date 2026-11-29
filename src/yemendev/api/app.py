@@ -552,6 +552,15 @@ def create_app(platform: Platform, clock: Callable[[], float] = time.monotonic,
         sid, snap = platform.latest_scan(project_id)
         return {"scan_id": sid, **DependencyGraph.from_snapshot(snap).report().model_dump()}
 
+    @app.get("/api/v1/projects/{project_id}/memory/search")
+    def memory_search(project_id: str, a: Who, q: Annotated[str, Query(min_length=1, max_length=200)],
+                      include_inactive: bool = False,
+                      limit: Annotated[int, Query(ge=1, le=200)] = 20) -> list[dict[str, Any]]:
+        platform.require_read(a, project_id)
+        return [{**r.model_dump(), "snippet": snip, "score": score}
+                for r, snip, score in platform.memory.search(project_id, q, include_inactive=include_inactive,
+                                                             limit=limit)]
+
     @app.get("/api/v1/projects/{project_id}/memory")
     def memory(project_id: str, a: Who, category: MemoryCategory | None = None,
                include_inactive: bool = False, limit: Annotated[int, Query(ge=1, le=1000)] = 200) -> list[Any]:

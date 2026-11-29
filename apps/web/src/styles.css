@@ -129,3 +129,5 @@ g[role=button]:has(rect.node.sel) text { fill: var(--accent-text); }
 .plain-list li { padding: 0.35rem 0; border-block-end: 1px solid var(--border); }
 .plain-list li:last-child { border-block-end: 0; }
 meter { inline-size: 5rem; vertical-align: middle; }
+mark { background: var(--warn-bg); color: inherit; padding: 0 0.1em; border-radius: 2px; }
+input[type=search] { min-inline-size: 16rem; }

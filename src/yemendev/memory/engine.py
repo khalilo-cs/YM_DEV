@@ -13,6 +13,7 @@ Key guarantees (tested in tests/unit/test_memory.py):
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,9 @@ class MemoryEngine:
                  version, supersedes, canonical_json(contradicts), now, now if w.verified else None,
                  w.revalidate_after),
             )
+            # full-text index, in the same transaction (migration 9 backfilled older records)
+            conn.execute("INSERT INTO memory_fts(record_id, project_id, subject, key, value_text) VALUES (?,?,?,?,?)",
+                         (rid, w.project_id or "", w.subject, w.key, value_json))
             rec = _from_row(conn.execute("SELECT * FROM memory_records WHERE id = ?", (rid,)).fetchone())
         return WriteResult(outcome=outcome, record=rec, conflicting_ids=contradicts)
 
@@ -137,6 +141,28 @@ class MemoryEngine:
         args.append(max(1, min(limit, 5000)))
         with self._db.read() as conn:
             return [_from_row(r) for r in conn.execute(q, args).fetchall()]
+
+    def search(self, project_id: str | None, text: str, *, include_inactive: bool = False,
+               limit: int = 20) -> list[tuple[MemoryRecord, str, float]]:
+        """Full-text search (SQLite FTS5, BM25 ranking, Unicode/Arabic aware): (record, snippet, score).
+
+        Lexical, not semantic: words must match (the last word as a prefix). The query is reduced to plain words,
+        so FTS syntax in user input cannot change the query."""
+        words = re.findall(r"\w+", text, flags=re.UNICODE)[:12]
+        if not words:
+            return []
+        match = " ".join(f'"{w}"' for w in words[:-1]) + (" " if len(words) > 1 else "") + f'"{words[-1]}"*'
+        q = ("SELECT m.*, snippet(memory_fts, 4, '[', ']', ' … ', 12) AS snip, bm25(memory_fts) AS score"
+             " FROM memory_fts JOIN memory_records m ON m.id = memory_fts.record_id"
+             " WHERE memory_fts MATCH ? AND memory_fts.project_id = ?")
+        args: list[Any] = [match, project_id or ""]
+        if not include_inactive:
+            q += " AND m.status IN (?, ?)"
+            args.extend(s.value for s in ACTIVE_STATUSES)
+        q += " ORDER BY score LIMIT ?"
+        args.append(max(1, min(limit, 200)))
+        with self._db.read() as conn:
+            return [(_from_row(r), r["snip"], round(-float(r["score"]), 4) + 0.0) for r in conn.execute(q, args)]
 
     def history(self, project_id: str | None, subject: str, key: str) -> list[MemoryRecord]:
         with self._db.read() as conn:

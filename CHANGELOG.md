@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-11-17 (unreleased)
 
 ### Added
+- Stage 30: full-text search over project memory (SQLite FTS5, BM25, diacritic folding, highlighted snippets; `GET /api/v1/projects/{id}/memory/search`, Memory tab); migration 9 backfills the index.
 - Stage 29: resource tests with budgets (`tests/performance/`) and docs/PERFORMANCE.md with measured scan time, API latency, storage throughput and sandbox overhead.
 - Stage 28: test generation where justified - import smoke tests for modules no test reaches, validated in the sandbox and offered for review (`yemendev project gen-tests <id> --out DIR`, `POST /api/v1/projects/{id}/generated-tests`, Architecture tab); modules that fail to import are reported.
 - Stage 27: project architect agent (`GET /api/v1/projects/{id}/architecture`, project Architecture tab) and research agent (`GET /api/v1/research/hypotheses`, research centre); 10 agents. Fixed: virtualenvs and build caches with non-standard names were scanned and copied into sandbox workspaces (A-26).

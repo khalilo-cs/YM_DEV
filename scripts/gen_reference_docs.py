@@ -40,7 +40,8 @@ def database_schema() -> str:
         db.migrate()
         with db.read() as conn:
             tables = [r[0] for r in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                " AND name NOT LIKE '%\\_fts\\_%' ESCAPE '\\' ORDER BY name")]  # FTS5 shadow tables
             info = {t: conn.execute(f"PRAGMA table_info({t})").fetchall() for t in tables}  # noqa: S608
             fks = {t: conn.execute(f"PRAGMA foreign_key_list({t})").fetchall() for t in tables}  # noqa: S608
             idx = {t: [r[1] for r in conn.execute(f"PRAGMA index_list({t})") if not r[1].startswith("sqlite_")]

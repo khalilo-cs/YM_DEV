@@ -272,8 +272,23 @@ function Memory({ id }: { id: string }) {
   const [cat, setCat] = useState("");
   const [inactive, setInactive] = useState(false);
   const q = useApi<MemoryRecord[]>(`/projects/${id}/memory?limit=500${cat ? `&category=${cat}` : ""}${inactive ? "&include_inactive=true" : ""}`);
+  const [text, setText] = useState("");
+  const [term, setTerm] = useState("");
+  const found = useApi<(MemoryRecord & { snippet: string; score: number })[]>(
+    term ? `/projects/${id}/memory/search?q=${encodeURIComponent(term)}${inactive ? "&include_inactive=true" : ""}` : null);
   return (
     <div>
+      <form className="row" role="search" onSubmit={(e) => { e.preventDefault(); setTerm(text.trim()); }}>
+        <input type="search" value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setTerm(""); }} placeholder={t("search_memory")} aria-label={t("search_memory")} maxLength={200} />
+        <button className="plain" type="submit">{t("search")}</button>
+        <span className="muted small">{t("search_note")}</span>
+      </form>
+      {term && <Async q={found} empty={(d) => d.length === 0}>{(d) => (
+        <ul className="plain-list" data-testid="memory-search">{d.map((m) => (
+          <li key={m.id}><Badge v={m.category} /> <Code>{m.subject}/{m.key}</Code> <Badge v={m.status} /> <span className="muted small">{fmtNum(m.score)}</span>
+            <div className="small"><Highlight text={m.snippet} /></div></li>
+        ))}</ul>
+      )}</Async>}
       <div className="row">
         <label>{t("category")} <select value={cat} onChange={(e) => setCat(e.target.value)}>{MEMORY_CATEGORIES.map((c) => <option key={c} value={c}>{c || t("all")}</option>)}</select></label>
         <label><input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} /> {t("include_inactive")}</label>
@@ -410,4 +425,10 @@ function TestGaps({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+/** Search snippets mark matches with [ ]; render them as <mark> elements (text only, never HTML). */
+function Highlight({ text }: { text: string }) {
+  const parts = text.split(/(\[[^\]]*\])/g);
+  return <bdi>{parts.map((p, i) => (p.startsWith("[") && p.endsWith("]") ? <mark key={i}>{p.slice(1, -1)}</mark> : <span key={i}>{p}</span>))}</bdi>;
 }

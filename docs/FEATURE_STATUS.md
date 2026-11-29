@@ -19,7 +19,8 @@ Last reviewed: 2026-11-21 (stage 11). Statuses:
 | Per-project authorization (memberships, token-role ceiling, scoped lists) | VERIFIED (local) | `governance/membership.py`, `governance/guard.py`, `platform.py` | `tests/security/test_authorization.py` (every API surface), CLI test; mutation check (scoping disabled → 3 tests fail) | Only global admins manage members |
 | API rate limiting + failed-auth lockout | VERIFIED (local) | `security/ratelimit.py`, `api/app.py` | unit + API tests; real `uvicorn` + `curl` | Per process; client IP = proxy IP behind a reverse proxy |
 | Bound, single-use, expiring, revocable approvals; no self-approval | VERIFIED (local) | `governance/approvals.py` | governance + E2E + audit regression tests | - |
-| Living memory (provenance, contradiction, staleness, history) | TESTED | `memory/` | `tests/unit/test_memory.py` | Keyword relevance only |
+| Living memory (provenance, contradiction, staleness, history) | TESTED | `memory/` | `tests/unit/test_memory.py` | Relevance is lexical (see full-text search below) |
+| Full-text search over project memory: SQLite FTS5 index kept in the same transaction as every write, BM25 ranking, highlighted snippets, Arabic/Latin diacritics folded (`unicode61 remove_diacritics 2`), last word matches as a prefix, user input quoted so FTS syntax cannot change the query, per-project and per-caller scoping, inactive versions hidden unless asked; migration 9 backfills existing records; Memory tab search | TESTED | `memory/engine.py` `search()`, `GET /api/v1/projects/{id}/memory/search` | `tests/integration/test_memory_search.py` (12: ranking, Arabic with diacritics, 8 hostile FTS inputs, versions, backfill migration, API auth/membership/validation); browser E2E | Lexical, not semantic: no embeddings or vector index (no embedding model is available offline here); no stemming; Arabic clitics (e.g. ال، و) are not split |
 
 ## Project intelligence
 

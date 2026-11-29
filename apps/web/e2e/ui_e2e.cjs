@@ -106,6 +106,13 @@ const check = (cond, msg) => { if (!cond) fails.push(msg); log((cond ? "PASS " :
   await page.click("button[role=tab]:has-text('سجلات الذاكرة')");
   await page.waitForFunction((n) => document.querySelectorAll("main table tbody tr").length === n || (n === 0 && document.querySelector("main p.empty")), mem.length, { timeout: 10000 }).catch(() => {});
   check((await page.locator("main table tbody tr").count()) === mem.length && mem.length > 0, `memory tab lists ${mem.length} records = API`);
+  const word = String(mem[0].subject).split(/[^\p{L}\p{N}_]+/u).filter(Boolean)[0];
+  await page.fill("main input[type=search]", word);
+  await page.click("main form[role=search] button");
+  await page.waitForSelector("main [data-testid=memory-search] li, main p.empty");
+  const hits = await api(aliceTok, `/projects/${pid}/memory/search?q=${encodeURIComponent(word)}`);
+  check(await page.locator("main [data-testid=memory-search] li").count() === hits.length && hits.length > 0 && await page.locator("main [data-testid=memory-search] mark").count() > 0,
+    `memory search for '${word}': ${hits.length} result(s) = API, matches highlighted`);
   const vul = await api(aliceTok, `/projects/${pid}/vulnerabilities`);
   await page.click("button[role=tab]:has-text('الثغرات')");
   await page.waitForSelector("main .stat");

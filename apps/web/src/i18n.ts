@@ -1,5 +1,7 @@
 // All UI strings live here. `ar` must provide every key of `en` (enforced by the type).
 const en = {
+  // stage 30
+  search_memory: "Search project memory…", search: "Search", search_note: "full-text (words, last one as prefix); not semantic",
   // stage 28
   test_gaps: "Test gaps", test_gaps_note: "Modules that no test reaches can break at import time without any test noticing. The platform can write an import smoke test for each, run it in the sandbox, and offer the passing ones for review - it never writes them into the project.",
   propose_tests: "Propose import tests", propose_tests_q: "Generate import smoke tests for untested modules and run them in the sandbox? Nothing is written into the project.",
@@ -108,6 +110,8 @@ const en = {
 export type Dict = typeof en;
 
 const ar: Dict = {
+  // stage 30
+  search_memory: "ابحث في ذاكرة المشروع…", search: "بحث", search_note: "بحث نصي (كلمات، وآخرها كبداية كلمة)؛ ليس بحثًا دلاليًا",
   // stage 28
   test_gaps: "فجوات الاختبار", test_gaps_note: "الوحدات التي لا يصل إليها أي اختبار قد تتعطل عند استيرادها دون أن يلاحظ أي اختبار. يمكن للمنصة كتابة اختبار استيراد بسيط لكل منها وتشغيله في البيئة المعزولة، ثم عرض الناجح منها للمراجعة - ولا تكتبها أبدًا داخل المشروع.",
   propose_tests: "اقتراح اختبارات استيراد", propose_tests_q: "توليد اختبارات استيراد للوحدات غير المختبرة وتشغيلها في البيئة المعزولة؟ لن يُكتب شيء داخل المشروع.",
