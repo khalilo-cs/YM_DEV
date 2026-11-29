@@ -13,16 +13,17 @@ Two views of the same plan:
 |---|---|
 | 0 Audit | Done |
 | 1 Core foundation | Done |
-| 2 Project intelligence | Done for Python; JavaScript/TypeScript analysis (Tree-sitter), no JS test execution yet |
+| 2 Project intelligence | Done for Python and JavaScript/TypeScript (Tree-sitter analysis; `node:test` execution and repair); language-server diagnostics for Python |
 | 3 Intelligence & orchestration | Partial (orchestration with queue/scheduling/retries/timeouts and agents done; no model evaluated) |
 | 4 Verified repair | Done |
 | 5 Continual learning | Done (one skill kind) |
 | 6 Offline continuity | Done for file-based sync (checkpoints, resume, offline workflow, signed sync bundles) |
 | 7 Risk & simulation | Done for the current scope (risk engine, anomalies, causal analysis, immune system, counterfactual engine) |
 | 8 Security & governance | Done for the current scope |
-| 9 User interfaces | CLI, API and web UI (Arabic/English); desktop and mobile apps not built |
-| 10 Research & benchmarking | Partial (benchmark, no baselines) |
-| 11 Product readiness | Not started |
+| 9 User interfaces | CLI, API, web UI (Arabic/English) and desktop app (Tauri, Linux); mobile app not built (no Android SDK) |
+| 10 Research & benchmarking | Partial (24-scenario benchmark, arms A, C, D, E; baseline B needs a model; preliminary literature review) |
+| 11 Product readiness | Partial (installer, backups/restore, retention, performance budgets, desktop package; no release, external audit or licence decision) |
 
-Next engineering work: real-model evaluation and comparative baselines (need a model), JS/TS test execution
-and repair, desktop and mobile apps, PostgreSQL for multi-user deployments.
+Next engineering work: real-model evaluation and comparative baseline B (need a model), a systematic literature
+and patent review, mobile companion (needs the Android SDK), Windows/macOS desktop builds, an external security
+audit, and PostgreSQL if a multi-host deployment is needed (ADR-0021).

@@ -10,9 +10,9 @@ probed with `curl`, performance measurement, `pip-audit`, a secret scan and lint
 | Severity | Found | Fixed | Open |
 |---|---|---|---|
 | Critical | 2 (A-01, A-16) | 2 | 0 |
-| High | 2 | 2 | 0 |
-| Medium | 6 | 6 (A-11 in stage 9) | 0 |
-| Low / design limits | 5 | 2 (A-14 partially: TLS still absent) | 3 (documented) |
+| High | 3 (A-02, A-03, A-22) | 3 | 0 |
+| Medium | 12 | 12 (A-11 in stage 9) | 0 |
+| Low / design limits | 9 | 6, and A-14 partially (TLS still absent) | 2 documented (A-12, A-15) + A-14's TLS |
 
 Test suite after fixes: **136 passed, 0 failed** (`pytest`), `ruff` clean, `mypy --strict` clean,
 `pip-audit`: no known vulnerabilities.

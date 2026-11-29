@@ -11,7 +11,8 @@
 For a local Python or JavaScript/TypeScript project, YEMENDEV AI can:
 
 1. scan it (files, languages, import graph, declared dependencies, secrets, SBOM, known vulnerabilities from an
-   imported OSV database) without executing any code;
+   imported OSV database) without executing any code, and run a real language server (pylsp) on a sandboxed copy
+   for diagnostics;
 2. run its test suite (pytest, `node:test`) twice in an isolated sandbox (a Docker container, or a restricted
    process: no network, unprivileged);
 3. diagnose reproducible failures and record *unverified* hypotheses;
@@ -21,7 +22,8 @@ For a local Python or JavaScript/TypeScript project, YEMENDEV AI can:
 6. ask a **different human** for an approval bound to the exact file changes;
 7. apply the change with a checkpoint, re-run tests, and **roll back byte-exactly** if verification fails;
 8. record hash-chained evidence for every step, learn a candidate skill from verified repairs, resume after a
-   crash at any step, run work in background workers, and make verified backups.
+   crash at any step, run work in background workers, search project memory (full text, Arabic and English),
+   and make verified backups.
 
 Clients: CLI, HTTP API, an Arabic/English web UI (`/app`) and a Linux desktop app (`apps/desktop`, Tauri).
 A resilience benchmark (24 scenarios) and an A-E comparison are in [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md).
@@ -55,7 +57,7 @@ Optional model (any OpenAI-compatible server, e.g. llama.cpp / Ollama / vLLM):
 ## Development
 
 ```bash
-.venv/bin/python -m pytest          # full suite (~4 min; Docker tests run when a daemon is available)
+.venv/bin/python -m pytest          # full suite (~6 min; Docker tests run when a daemon is available)
 .venv/bin/ruff check src tests
 .venv/bin/mypy                      # strict
 ```
@@ -66,6 +68,7 @@ Optional model (any OpenAI-compatible server, e.g. llama.cpp / Ollama / vLLM):
 [Feature status](docs/FEATURE_STATUS.md) · [Audit report](docs/AUDIT_REPORT.md) · [API](docs/API_REFERENCE.md) ·
 [Threat model](docs/THREAT_MODEL.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) ·
 [Risk register](docs/RISK_REGISTER.md) · [ADRs](docs/ARCHITECTURE_DECISIONS.md) · [Security](SECURITY.md) ·
-[Desktop app](docs/DESKTOP.md) · [Benchmarks](docs/BENCHMARK_METHODOLOGY.md)
+[Desktop app](docs/DESKTOP.md) · [Benchmarks](docs/BENCHMARK_METHODOLOGY.md) ·
+[Literature review](docs/LITERATURE_REVIEW.md) · [Session report](docs/SESSION_REPORT.md)
 
 License: **pending the owner's decision** (`pyproject.toml` declares Apache-2.0 provisionally; no `LICENSE` file yet).

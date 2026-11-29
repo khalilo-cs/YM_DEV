@@ -21,6 +21,8 @@
 | أمان | عزل (Docker أو عملية مقيّدة)، صلاحيات حسب الدور والمشروع، موافقة شخص آخر، حماية من حقن التعليمات للنماذج |
 | استمرارية | نسخ احتياطية موقّعة وموثّقة، نقاط استعادة، مزامنة دون اتصال بحزم موقّعة، فحوص جاهزية الاستعادة |
 | سلسلة التوريد | فحص الأسرار، قائمة مكونات SBOM، مطابقة الثغرات مع قاعدة OSV دون إنترنت |
+| تحليل ساكن | خادم لغة حقيقي (pylsp مع pyflakes) عبر بروتوكول LSP على نسخة معزولة: أسماء غير معرّفة، استيرادات غير مستخدمة، أخطاء صياغة |
+| ذاكرة المشروع | بحث نصي كامل (FTS5) بالعربية والإنجليزية مع تجاهل التشكيل وإبراز الكلمات المطابقة |
 | تشغيل في الخلفية | طابور مهام (ORION) وجداول دورية تعمل باسم من أنشأها |
 | واجهات | سطر أوامر، وواجهة برمجية HTTP، وواجهة ويب عربية/إنجليزية، وتطبيق سطح مكتب |
 | قياس | مقياس مرونة من 24 سيناريو، ومقارنة بين 4 أذرع (A وC وD وE) |
@@ -64,6 +66,7 @@ scripts/install.sh --actor alice --token-file ~/.alice.token
 | `--no-ui` | دون بناء واجهة الويب |
 | `--with-sandbox-image` | بناء صورة Docker للعزل (مع Node.js إن وُجد) |
 | `--with-desktop` | بناء تطبيق سطح المكتب وكتابة إعداداته |
+| `--with-lsp` | تثبيت خادم اللغة (pylsp + pyflakes) للتحليل الساكن، وإضافته إلى صورة العزل |
 | `--otel` | تصدير التتبع عبر OpenTelemetry |
 | `--dev` | أدوات التطوير (ruff وmypy…) |
 | `--dry-run` | عرض ما سيحدث دون تنفيذ شيء |
@@ -120,6 +123,9 @@ $yd task trace <task_id>                                     # التسلسل ا
 |---|---|
 | `project scan / graph / risks / immune / whatif / impact` | الفهم والتحليل والتنبؤ و«ماذا لو» |
 | `project vulns / sbom / checkpoints` | الثغرات، وقائمة المكونات، ونقاط الاستعادة |
+| `project lsp <id> [--text]` | تشخيصات خادم اللغة (LSP) على نسخة معزولة، سطر لكل ملاحظة |
+| `project gen-tests <id> --out DIR` | اختبارات استيراد للوحدات غير المختبرة، تُتحقق في العزل وتُكتب خارج المشروع للمراجعة |
+| `maintenance prune` | حذف البيانات القديمة وفق سياسة الاحتفاظ (تجربة دون حذف افتراضيًا، للمدير) |
 | `task enqueue / list / cancel` و`queue` و`worker` | التشغيل في الخلفية (ORION) |
 | `schedule add scan --project <id> --every 6h` | جدول دوري (أيضًا: repair, vulnerabilities, backup, readiness) |
 | `schedule list / enable / disable / delete / run-due` | إدارة الجداول؛ `run-due` يصلح للاستدعاء من cron |
@@ -130,13 +136,13 @@ $yd task trace <task_id>                                     # التسلسل ا
 | `continuity …` | جواز الاستمرارية، وحزم المزامنة الموقّعة، والمفاتيح الموثوقة |
 | `audit --expected-head <hash>` | التحقق من سلسلة سجل التدقيق |
 | `bench [--full] [--backend docker]` و`bench --compare` | مقياس المرونة والمقارنة |
-| `sandbox status / build-image [--with-node] [--project <id>]` | حالة العزل وبناء صورة الحاوية دون شبكة |
+| `sandbox status / build-image [--with-node] [--with-lsp] [--project <id>]` | حالة العزل وبناء صورة الحاوية دون شبكة |
 | `health` و`status` | صحة المنصة وحالتها |
 
 ### 4.6 حاوية العزل (Docker)
 ```bash
 docker pull python:3.13-slim
-.venv/bin/yemendev sandbox build-image --with-node   # تُبنى دون شبكة (--network none)، مع Node.js للمشاريع JS
+.venv/bin/yemendev sandbox build-image --with-node --with-lsp   # دون شبكة (--network none)، مع Node.js وخادم اللغة
 .venv/bin/yemendev sandbox status                    # الواجهة الفعلية والتحذيرات
 ```
 عند وجود الصورة يستخدمها النظام تلقائيًا (`backend=auto`). الحاوية: بلا شبكة، ونظام ملفات للقراءة فقط، وبلا
@@ -176,10 +182,10 @@ docker pull python:3.13-slim
 ## 5. الاختبار والتحقق
 
 ```bash
-.venv/bin/python -m pytest                     # المجموعة الكاملة: 503 اختبارًا ناجحًا، 0 متجاوز (~4 دقائق)
+.venv/bin/python -m pytest                     # المجموعة الكاملة: 559 اختبارًا ناجحًا، 0 متجاوز (~6 دقائق، مع Docker)
 .venv/bin/ruff check src tests                 # فحص الأسلوب
 .venv/bin/mypy                                 # فحص الأنواع (strict)
-python scripts/ui_e2e.py                       # متصفح Chromium حقيقي ضد خادم حقيقي: 58/58
+python scripts/ui_e2e.py                       # متصفح Chromium حقيقي ضد خادم حقيقي: 72/72
 python scripts/desktop_e2e.py                  # تطبيق سطح المكتب في نافذة حقيقية (Xvfb + WebDriver): 17/17
 (cd apps/desktop/src-tauri && cargo test)      # اختبارات Rust: 3/3
 .venv/bin/yemendev bench --full                # مقياس المرونة: 24/24 (process) و24/24 (docker)
@@ -187,7 +193,7 @@ python scripts/desktop_e2e.py                  # تطبيق سطح المكتب 
 PYTHONDONTWRITEBYTECODE=1 python benchmarks/mutation_check.py   # هل يكشف المقياس تخريب النظام؟ 8/8
 ```
 **اختبارات الطفرات:** كل حماية مهمة اختُبرت بإفسادها عمدًا والتأكد أن اختبارًا يفشل (مثلًا: 9/9 لتشغيل JS،
-7/7 للجداول، 6/6 لحقن التعليمات والمراجعة الأمنية).
+7/7 للجداول، 6/6 لحقن التعليمات والمراجعة الأمنية، 9/9 لعميل LSP أمام خادم لغة عدائي).
 
 ---
 
@@ -195,15 +201,15 @@ PYTHONDONTWRITEBYTECODE=1 python benchmarks/mutation_check.py   # هل يكشف 
 
 | اللغة | أين تُستخدم | الحجم (أسطر) |
 |---|---|---|
-| **Python 3.11+** | المنصة كلها (المحرّكات، الواجهة البرمجية، سطر الأوامر، العزل، الأمان)، والاختبارات، والمقاييس، وسكربتات الفحص | ~13.8 ألف (98 ملفًا) + ~6 آلاف اختبارات (54 ملفًا) + ~1.7 ألف سكربتات |
-| **TypeScript (React/TSX)** | واجهة الويب | ~1.5 ألف (12 ملفًا) |
+| **Python 3.11+** | المنصة كلها (المحرّكات، الواجهة البرمجية، سطر الأوامر، العزل، الأمان)، والاختبارات، والمقاييس، وسكربتات الفحص | ~15.4 ألف (104 ملفات) + ~7 آلاف اختبارات (61 ملفًا) + ~540 سكربتات |
+| **TypeScript (React/TSX)** | واجهة الويب | ~1.9 ألف (12 ملفًا) |
 | **Rust** | تطبيق سطح المكتب (Tauri) | ~410 |
-| **JavaScript** | اختبارات المتصفح (Playwright)، ومُبلِّغ نتائج `node:test`، وصفحة تطبيق سطح المكتب، وطباعة PDF | ~340 + المُبلِّغ المضمّن |
-| **SQL (SQLite)** | مخطط قاعدة البيانات: 8 ترحيلات، 21 جدولًا | داخل `storage/migrations.py` |
+| **JavaScript** | اختبارات المتصفح (Playwright)، ومُبلِّغ نتائج `node:test`، وصفحة تطبيق سطح المكتب، وطباعة PDF | ~370 + المُبلِّغ المضمّن |
+| **SQL (SQLite)** | مخطط قاعدة البيانات: 9 ترحيلات، 23 جدولًا وفهرس بحث FTS5 | داخل `storage/migrations.py` |
 | **Bash** | المثبّت بأمر واحد | ~170 |
 | **HTML / CSS** | قوالب الواجهة وتنسيقها (متغيرات ألوان، وضع داكن، RTL)، والتقارير | ~130 CSS |
 | **Dockerfile** | صورة العزل (تُولَّد برمجيًا) | — |
-| **Markdown** | التوثيق: 53 ملفًا، منها 20 قرارًا معماريًا (ADR) | ~2.5 ألف |
+| **Markdown** | التوثيق: 58 ملفًا، منها 21 قرارًا معماريًا (ADR) | ~3.2 ألف |
 
 ---
 
@@ -212,7 +218,7 @@ PYTHONDONTWRITEBYTECODE=1 python benchmarks/mutation_check.py   # هل يكشف 
 ### 7.1 الخادم والمنصة (Python)
 | المكتبة | الإصدار المجرّب | الاستخدام |
 |---|---|---|
-| FastAPI / Starlette | 0.163.2 / 1.10.0 | الواجهة البرمجية HTTP (76 مسارًا) |
+| FastAPI / Starlette | 0.163.2 / 1.10.0 | الواجهة البرمجية HTTP (84 مسارًا) |
 | Uvicorn | 0.54.0 | خادم ASGI |
 | Pydantic | 2.14.3 | العقود والتحقق من كل المدخلات والمخرجات |
 | cryptography | 50.0.2 | توقيع Ed25519 للحزم والنسخ الاحتياطية وجوازات الاستمرارية |
@@ -220,7 +226,8 @@ PYTHONDONTWRITEBYTECODE=1 python benchmarks/mutation_check.py   # هل يكشف 
 | packaging | 26.3 | مقارنة الإصدارات وفق PEP 440 لمطابقة الثغرات |
 | opentelemetry-api (+ sdk/otlp اختياريًا) | 1.45.2 | التتبع |
 | pytest | 9.2.0 | تشغيل اختبارات المشاريع داخل العزل، واختبارات المنصة |
-| SQLite (مكتبة بايثون القياسية) | — | قاعدة البيانات: وضع WAL، ومعاملات `BEGIN IMMEDIATE` |
+| python-lsp-server + pyflakes (اختياري: `pip install '.[lsp]'`) | 1.13.1 / 3.2.0 | خادم اللغة للتحليل الساكن عبر LSP |
+| SQLite (مكتبة بايثون القياسية) | — | قاعدة البيانات: وضع WAL، ومعاملات `BEGIN IMMEDIATE`، وFTS5 للبحث النصي (ترتيب BM25) |
 | مكتبات قياسية | — | `hmac`/`hashlib` (سلسلة التدقيق SHA-256/HMAC)، `ast` (تحليل بايثون)، `tokenize`، `subprocess`، `resource` (حدود الموارد)، `tarfile` |
 
 ### 7.2 واجهة الويب
@@ -258,6 +265,7 @@ ruff 0.17.5 (الأسلوب)، mypy 2.4.1 (الأنواع، strict)، pytest، h
 | OSV (Open Source Vulnerabilities) | قاعدة الثغرات المستوردة دون إنترنت |
 | PEP 440 وSemVer | مقارنة إصدارات PyPI وnpm |
 | JUnit XML | تقرير نتائج pytest |
+| Language Server Protocol 3.17 (JSON-RPC 2.0) | التحدث مع خادم اللغة |
 | W3C Trace Context (`traceparent`) | ربط التتبع بين الطلب وعملية التشغيل |
 | Prometheus text format | المقاييس |
 | OpenAPI | توثيق الواجهة البرمجية (`/api/docs`) |
@@ -272,16 +280,16 @@ ruff 0.17.5 (الأسلوب)، mypy 2.4.1 (الأنواع، strict)، pytest، h
 ```
 src/yemendev/
   core/          الإعدادات، والعقود والأخطاء، وحقن الأعطال للاختبار
-  storage/       SQLite، والترحيلات (8)
+  storage/       SQLite، والترحيلات (9)
   governance/    الأدوار، وسياسة الصلاحيات، والعضوية، والموافقات، وسجل التدقيق المسلسل
   security/      الرموز، وتحديد المعدل، والتنقيح، وفحص الأسرار، وSBOM، والثغرات
-  twin/          «التوأم الرقمي»: فحص المشروع ورسم التبعيات (بايثون + JS/TS)
-  sandbox/       العزل (process/docker)، ومشغّلا pytest و node:test، وبناء الصورة
+  twin/          «التوأم الرقمي»: فحص المشروع ورسم التبعيات (بايثون + JS/TS)، وعميل LSP
+  sandbox/       العزل (process/docker)، والعمليات التفاعلية المعزولة، ومشغّلا pytest و node:test، وبناء الصورة
   diagnostics/   التشخيص وتكرار الفشل والفرضيات
   recovery/      الخطط، والمحاكاة، ونقاط الاستعادة، والتطبيق، والتحقق، والتراجع، واقتراح النموذج
   orion/         سير العمل الدائم، والطابور، والعمّال، والجداول الدورية
   agents/        10 وكلاء بقوائم أفعال ثابتة (منها المعماري والبحث)، والمراجعة الأمنية للخطط
-  memory/        الذاكرة الحيّة بشروط الصلاحية وكشف التقادم والتعارض
+  memory/        الذاكرة الحيّة بشروط الصلاحية وكشف التقادم والتعارض، والبحث النصي
   learning/      المهارات المتعلَّمة ودورة حياتها
   risk/ immune/ simulation/   التنبؤ بالمخاطر، والمناعة الرقمية، و«ماذا لو»
   continuity/    النسخ الاحتياطية، وجواز الاستمرارية، والمزامنة الموقّعة
@@ -294,7 +302,7 @@ apps/web/        واجهة الويب (React + TypeScript)
 apps/desktop/    تطبيق سطح المكتب (Tauri + Rust)
 scripts/         المثبّت، واختبارات المتصفح وسطح المكتب، وتوليد التوثيق المرجعي
 benchmarks/      نتائج المقاييس المنشورة، وفحص الطفرات للمقياس
-tests/           unit / integration / security / regression / end_to_end
+tests/           unit / integration / security / regression / end_to_end / performance
 docs/            التوثيق، والقرارات المعمارية، والعرض والمقترح
 ```
 
@@ -311,7 +319,7 @@ docs/            التوثيق، والقرارات المعمارية، وال
 - سجل تدقيق مسلسل بـ HMAC؛ وتحقق من سلامة الأدلة؛ وكشف العبث مُختبَر.
 - مخرجات النماذج نص غير موثوق: تحقق من الصيغة، وتعديل الملفات المعروضة فقط، ولا تعديل للاختبارات، ومراجعة أمنية،
   ومحاكاة، وموافقة بشرية. التفاصيل في [THREAT_MODEL.md](THREAT_MODEL.md) و[AUDIT_REPORT.md](AUDIT_REPORT.md)
-  (24 ملاحظة تدقيق: 22 عولجت ولكل منها اختبار، وملاحظتان منخفضتا الخطورة ما زالتا مفتوحتين وموثّقتين: A-12 مشروع خبيث يتحكم في نتائج اختباراته، وA-15 حذف ذيل سجل التدقيق لا يُكشف إلا بمقارنة بصمة محفوظة خارجيًا).
+  (26 ملاحظة تدقيق: 24 عولجت ولكل منها اختبار، وملاحظتان منخفضتا الخطورة ما زالتا مفتوحتين وموثّقتين: A-12 مشروع خبيث يتحكم في نتائج اختباراته، وA-15 حذف ذيل سجل التدقيق لا يُكشف إلا بمقارنة بصمة محفوظة خارجيًا).
 
 ---
 
@@ -320,11 +328,13 @@ docs/            التوثيق، والقرارات المعمارية، وال
 | الملف | المحتوى |
 |---|---|
 | [FEATURE_STATUS.md](FEATURE_STATUS.md) | الحالة الدقيقة لكل ميزة (مختبَرة / موثّقة محليًا / غير منجزة) |
-| [ARCHITECTURE.md](ARCHITECTURE.md) و[ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) | البنية و20 قرارًا معماريًا |
+| [ARCHITECTURE.md](ARCHITECTURE.md) و[ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) | البنية و21 قرارًا معماريًا (منها القرار 21: أي التقنيات اعتُمدت وأيها أُجِّلت ولماذا) |
 | [INSTALLATION.md](INSTALLATION.md) و[DEPLOYMENT.md](DEPLOYMENT.md) | التثبيت والنشر والنسخ الاحتياطي والجداول |
 | [API_REFERENCE.md](API_REFERENCE.md) و[DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | مولّدان من الكود ويُختبر تطابقهما معه |
 | [THREAT_MODEL.md](THREAT_MODEL.md) و[SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) و[AUDIT_REPORT.md](AUDIT_REPORT.md) | الأمان |
-| [BENCHMARK_METHODOLOGY.md](BENCHMARK_METHODOLOGY.md) و[RESEARCH_PLAN.md](RESEARCH_PLAN.md) | المقاييس والبحث |
+| [BENCHMARK_METHODOLOGY.md](BENCHMARK_METHODOLOGY.md) و[RESEARCH_PLAN.md](RESEARCH_PLAN.md) و[PERFORMANCE.md](PERFORMANCE.md) | المقاييس والبحث والأداء |
+| [LITERATURE_REVIEW.md](LITERATURE_REVIEW.md) | مراجعة أولية للأبحاث وبراءات الاختراع: لا يمكن وصف أي فكرة من الأفكار السبع بأنها جديدة |
+| [SESSION_REPORT.md](SESSION_REPORT.md) | تقرير جلسة العمل (البنود العشرة في القسم 24 من التوجيه) |
 | [DESKTOP.md](DESKTOP.md) و[TROUBLESHOOTING.md](TROUBLESHOOTING.md) و[TESTING_GUIDE.md](TESTING_GUIDE.md) | سطح المكتب، وحل المشكلات، والاختبار |
 | [proposal/YEMENDEV_AI_Brief.pdf](proposal/YEMENDEV_AI_Brief.pdf) | ملخص المشروع في صفحتين |
 
@@ -343,7 +353,9 @@ docs/            التوثيق، والقرارات المعمارية، وال
 | مهارات متعلَّمة لـ JS/TS | المهارات حاليًا لبايثون فقط |
 | فحص HawkScan الديناميكي | يحتاج مفتاح `HAWK_API_KEY` |
 | تدقيق أمني خارجي | مطلوب قبل الإصدار 1.0 |
-| PostgreSQL، وفهرس متجهي، وتكامل LSP | غير منجزة؛ التصميم الحالي لجهاز واحد دون إنترنت (SQLite) |
+| PostgreSQL، وفهرس متجهي (embeddings)، وPyTorch | غير منجزة عن قصد؛ الأسباب ومتى نعيد النظر في [القرار 21](adr/0021-technology-stack-decisions.md) |
+| خادم لغة لـ JS/TS | LSP مدعوم لبايثون فقط حاليًا |
+| مراجعة منهجية للأبحاث وبراءات الاختراع | أُنجزت مراجعة أولية فقط؛ المنهجية الكاملة تحتاج قواعد بيانات متخصصة ومحاميًا مختصًا |
 
 ---
 
@@ -352,6 +364,7 @@ docs/            التوثيق، والقرارات المعمارية، وال
 |---|---|
 | `docker daemon is not reachable` | شغّل خدمة Docker؛ أو استخدم `--backend process` |
 | `node is not available in the sandbox image` | `yemendev sandbox build-image --with-node` |
+| `language server 'pylsp' is not installed` | `pip install '.[lsp]'` (عزل العمليات) أو `yemendev sandbox build-image --with-node --with-lsp` (Docker) |
 | `requester cannot decide their own approval request` | الموافقة يجب أن تكون من شخص آخر: أصدر رمزًا لشخص ثانٍ وأعطه عضوية المشروع |
 | HTTP 401 | الرمز مفقود أو منتهي أو ملغى: `yemendev token issue <name>` |
 | جدول دوري «متأخر» | لا يوجد عامل يعمل: `yemendev serve` أو `yemendev worker` أو `schedule run-due` من cron |
